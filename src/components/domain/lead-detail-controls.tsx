@@ -32,7 +32,6 @@ export function LeadLifecycleControls({
   teamMembers: TeamMemberOption[];
 }) {
   const router = useRouter();
-  const [isRefreshing, startTransition] = React.useTransition();
   const [status, setStatus] = React.useState<LeadStatus>(initialStatus);
   const [assigneeId, setAssigneeId] = React.useState<string>(initialAssigneeId || "");
   const [summary, setSummary] = React.useState(initialSummary || "");
@@ -76,9 +75,7 @@ export function LeadLifecycleControls({
       }
 
       setSavedNotice("Lead details saved.");
-      startTransition(() => {
-        router.refresh();
-      });
+      router.refresh();
     } finally {
       setSaving(false);
     }
@@ -95,15 +92,13 @@ export function LeadLifecycleControls({
         body: JSON.stringify({ status: next }),
       });
       setSavedNotice(`Marked as ${next.replace("_", " ")}.`);
-      startTransition(() => {
-        router.refresh();
-      });
+      router.refresh();
     } finally {
       setSaving(false);
     }
   }
 
-  const busy = saving || isRefreshing;
+  const busy = saving;
 
   return (
     <form onSubmit={handleSaveLead} className="space-y-4">
@@ -221,11 +216,10 @@ export function LeadLifecycleControls({
 
 export function LeadInternalNoteForm({ leadId }: { leadId: string }) {
   const router = useRouter();
-  const [isRefreshing, startTransition] = React.useTransition();
   const [body, setBody] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
 
-  const busy = submitting || isRefreshing;
+  const busy = submitting;
 
   async function handleAddNote(e: React.FormEvent) {
     e.preventDefault();
@@ -239,9 +233,7 @@ export function LeadInternalNoteForm({ leadId }: { leadId: string }) {
       });
       if (res.ok) {
         setBody("");
-        startTransition(() => {
-          router.refresh();
-        });
+        router.refresh();
       }
     } finally {
       setSubmitting(false);

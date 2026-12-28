@@ -19,6 +19,8 @@ import { formatCurrencyCents, formatDateTime, formatRelativeTime } from "@/lib/u
 import { requireSession } from "@/modules/auth/session";
 import { getLeadDetail } from "@/modules/leads/service";
 
+export const dynamic = "force-dynamic";
+
 export default async function LeadDetailPage({
   params,
 }: {

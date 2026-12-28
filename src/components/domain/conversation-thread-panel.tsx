@@ -36,13 +36,12 @@ export function ConversationThreadPanel({
   messages,
 }: ConversationThreadPanelProps) {
   const router = useRouter();
-  const [isRefreshing, startTransition] = React.useTransition();
   const [draft, setDraft] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [simReplyOpen, setSimReplyOpen] = React.useState(false);
 
-  const isBusy = sending || isRefreshing;
+  const isBusy = sending;
   const canSend =
     Boolean(conversationId) &&
     !isSuppressed &&
@@ -64,9 +63,7 @@ export function ConversationThreadPanel({
         setError(json.error?.message || "Message blocked by server consent gate.");
       } else {
         setDraft("");
-        startTransition(() => {
-          router.refresh();
-        });
+        router.refresh();
       }
     } catch {
       setError("Network error while sending message.");

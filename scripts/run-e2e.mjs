@@ -27,7 +27,7 @@ async function main() {
     {
       stdio: ["ignore", outFd, outFd],
       windowsHide: true,
-      env: { ...process.env },
+      env: { ...process.env, LEADRESCUE_PGDATA_DIR: ".data/pglite-e2e" },
     }
   );
 

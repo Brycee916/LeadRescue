@@ -21,7 +21,6 @@ export function DemoSimulatorModal({
   initialTab = "call",
 }: DemoSimulatorModalProps) {
   const router = useRouter();
-  const [isRefreshing, startTransition] = React.useTransition();
   const [tab, setTab] = React.useState<"call" | "reply">(initialTab);
 
   // Call simulator fields
@@ -107,9 +106,7 @@ export function DemoSimulatorModal({
           leadId: d.leadId,
         });
         setReplyFrom(fromNumber);
-        startTransition(() => {
-          router.refresh();
-        });
+        router.refresh();
       }
     } catch {
       setResultFeedback({
@@ -155,9 +152,7 @@ export function DemoSimulatorModal({
           title: "Simulated customer SMS processed",
           detail,
         });
-        startTransition(() => {
-          router.refresh();
-        });
+        router.refresh();
       }
     } catch {
       setResultFeedback({
@@ -374,16 +369,11 @@ export function DemoSimulatorModal({
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={submitting || isRefreshing}
-                  onClick={onClose}
-                >
+                <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
                   Close
                 </Button>
-                <Button type="submit" disabled={submitting || isRefreshing}>
-                  {submitting || isRefreshing ? "Sending..." : "Simulate Inbound Customer SMS"}
+                <Button type="submit" disabled={submitting}>
+                  {submitting ? "Sending..." : "Simulate Inbound Customer SMS"}
                 </Button>
               </div>
             </form>

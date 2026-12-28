@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createRequestId, handleApiError, jsonSuccess } from "@/lib/errors";
 import { requireSession } from "@/modules/auth/session";
@@ -45,7 +44,6 @@ export async function PATCH(
       leadId,
       ...body,
     });
-    revalidatePath("/app", "layout");
     return jsonSuccess({ lead: updated }, 200, requestId);
   } catch (error) {
     return handleApiError(error, requestId);

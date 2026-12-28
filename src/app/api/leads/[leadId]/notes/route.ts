@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createRequestId, handleApiError, jsonSuccess } from "@/lib/errors";
 import { requireSession } from "@/modules/auth/session";
@@ -24,7 +23,6 @@ export async function POST(
       leadId,
       body,
     });
-    revalidatePath("/app", "layout");
     return jsonSuccess({ note }, 201, requestId);
   } catch (error) {
     return handleApiError(error, requestId);
