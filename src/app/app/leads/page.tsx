@@ -76,8 +76,12 @@ export default async function LeadsInboxPage({
         </div>
       </div>
 
-      {/* Status Filter Pills */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lead status filters">
+      {/* Status Filter Pills (single scrollable row on mobile) */}
+      <div
+        className="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+        role="tablist"
+        aria-label="Lead status filters"
+      >
         {STATUS_TABS.map((tab) => {
           const isCurrent = activeStatus === tab.value;
           return (
@@ -86,7 +90,7 @@ export default async function LeadsInboxPage({
               href={`/app/leads?status=${tab.value}`}
               role="tab"
               aria-selected={isCurrent}
-              className={`inline-flex min-h-[40px] items-center rounded-full border-2 px-4 py-1.5 text-sm font-semibold transition-colors ${
+              className={`inline-flex min-h-[38px] shrink-0 items-center rounded-full border-2 px-3.5 py-1 text-sm font-semibold transition-colors sm:min-h-[40px] sm:px-4 sm:py-1.5 ${
                 isCurrent
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-card text-foreground hover:bg-accent"
@@ -98,67 +102,89 @@ export default async function LeadsInboxPage({
         })}
       </div>
 
-      {/* Search & Multi-Facet Filter Form */}
+      {/* Compact Search + Collapsible Advanced Filters */}
       <Card>
-        <CardContent className="p-4">
-          <form method="GET" action="/app/leads" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <CardContent className="p-3 sm:p-4">
+          <form method="GET" action="/app/leads" className="space-y-3">
             <input type="hidden" name="status" value={activeStatus} />
-            <div className="relative lg:col-span-2">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                name="search"
-                defaultValue={filters.search || ""}
-                placeholder="Search caller name, phone, summary..."
-                aria-label="Search leads"
-                className="pl-9"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  name="search"
+                  defaultValue={filters.search || ""}
+                  placeholder="Search caller, phone, or plumbing issue..."
+                  aria-label="Search leads"
+                  className="pl-9"
+                />
+              </div>
+              <Button type="submit" variant="secondary" size="sm" className="min-h-[40px] shrink-0">
+                Search
+              </Button>
+              {(filters.search ||
+                (filters.callOutcome && filters.callOutcome !== "all") ||
+                (filters.consentState && filters.consentState !== "all") ||
+                (filters.assignedUserId && filters.assignedUserId !== "all")) && (
+                <Button asChild variant="ghost" size="sm" className="min-h-[40px] shrink-0">
+                  <Link href="/app/leads">Reset</Link>
+                </Button>
+              )}
             </div>
 
-            <NativeSelect
-              name="callOutcome"
-              defaultValue={filters.callOutcome || "all"}
-              aria-label="Filter by call outcome"
+            <details
+              open={Boolean(
+                (filters.callOutcome && filters.callOutcome !== "all") ||
+                  (filters.consentState && filters.consentState !== "all") ||
+                  (filters.assignedUserId && filters.assignedUserId !== "all")
+              )}
+              className="group"
             >
-              <option value="all">All Call Outcomes</option>
-              <option value="no_answer">No Answer</option>
-              <option value="busy">Busy</option>
-              <option value="failed">Failed</option>
-            </NativeSelect>
+              <summary className="cursor-pointer select-none text-xs font-semibold text-primary hover:underline">
+                More Filters (Call Outcome, Text Consent, Team Member)
+              </summary>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                <NativeSelect
+                  name="callOutcome"
+                  defaultValue={filters.callOutcome || "all"}
+                  aria-label="Filter by call outcome"
+                >
+                  <option value="all">All Call Outcomes</option>
+                  <option value="no_answer">No Answer</option>
+                  <option value="busy">Busy</option>
+                  <option value="failed">Failed</option>
+                </NativeSelect>
 
-            <NativeSelect
-              name="consentState"
-              defaultValue={filters.consentState || "all"}
-              aria-label="Filter by SMS consent"
-            >
-              <option value="all">All Consent States</option>
-              <option value="granted_service_followup">Consent Granted</option>
-              <option value="not_requested">No Consent (Manual Call)</option>
-              <option value="denied">Consent Denied</option>
-              <option value="revoked">Opted Out (STOP)</option>
-            </NativeSelect>
+                <NativeSelect
+                  name="consentState"
+                  defaultValue={filters.consentState || "all"}
+                  aria-label="Filter by SMS consent"
+                >
+                  <option value="all">All Text Consent States</option>
+                  <option value="granted_service_followup">Text Consent Granted</option>
+                  <option value="not_requested">No Consent (Call Back)</option>
+                  <option value="denied">Consent Declined</option>
+                  <option value="revoked">Opted Out (STOP)</option>
+                </NativeSelect>
 
-            <NativeSelect
-              name="assignedUserId"
-              defaultValue={filters.assignedUserId || "all"}
-              aria-label="Filter by assigned team member"
-            >
-              <option value="all">Any Assignee</option>
-              <option value="unassigned">Unassigned</option>
-              {members.map((m) => (
-                <option key={m.user_id} value={m.user_id}>
-                  {m.full_name || "Team Member"}
-                </option>
-              ))}
-            </NativeSelect>
+                <NativeSelect
+                  name="assignedUserId"
+                  defaultValue={filters.assignedUserId || "all"}
+                  aria-label="Filter by assigned team member"
+                >
+                  <option value="all">Any Team Member</option>
+                  <option value="unassigned">Unassigned</option>
+                  {members.map((m) => (
+                    <option key={m.user_id} value={m.user_id}>
+                      {m.full_name || "Team Member"}
+                    </option>
+                  ))}
+                </NativeSelect>
 
-            <div className="flex gap-2">
-              <Button type="submit" variant="secondary" className="flex-1">
-                Apply
-              </Button>
-              <Button asChild variant="ghost">
-                <Link href="/app/leads">Reset</Link>
-              </Button>
-            </div>
+                <Button type="submit" variant="outline" className="min-h-[40px]">
+                  Apply Filters
+                </Button>
+              </div>
+            </details>
           </form>
         </CardContent>
       </Card>

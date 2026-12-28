@@ -7,8 +7,24 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { DemoSimulatorModal } from "@/components/domain/demo-simulator-modal";
+import { estimateSmsSegments } from "@/modules/consent/rules";
 import { formatDateTime } from "@/lib/utils";
 import type { BusinessMode, ConsentState, MessageRecord } from "@/types/domain";
+
+const PLUMBING_QUICK_REPLIES = [
+  {
+    label: "On a job — 15 min",
+    body: "Hi! I'm wrapping up a plumbing job right now — can I call you back in about 15 minutes?",
+  },
+  {
+    label: "Ask issue & address",
+    body: "Hi! Sorry we missed your call. What plumbing issue are you dealing with, and what's the service address?",
+  },
+  {
+    label: "Available today",
+    body: "We have a plumber available today. What time window works best for us to stop by?",
+  },
+] as const;
 
 interface ConversationMessageView extends MessageRecord {
   sender_name?: string | null;
@@ -100,7 +116,7 @@ export function ConversationThreadPanel({
           </h3>
           <p className="text-xs text-muted-foreground">
             {businessMode === "demo"
-              ? "Simulated thread (MockCommunicationsProvider — no real texts sent)"
+              ? "Practice Mode — simulated thread (no real texts sent)"
               : "Live provider SMS thread"}
           </p>
         </div>
@@ -202,26 +218,49 @@ export function ConversationThreadPanel({
       </div>
 
       {/* Composer */}
-      <form onSubmit={handleSend} className="border-t border-border bg-muted/20 p-3">
+      <form onSubmit={handleSend} className="space-y-2 border-t border-border bg-muted/20 p-3">
         {error && (
           <div
             role="alert"
-            className="mb-2 flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
+            className="flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
           >
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
             <span>{error}</span>
           </div>
         )}
+
+        {canSend && (
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Quick reply templates">
+            <span className="text-[11px] font-medium text-muted-foreground">Quick replies:</span>
+            {PLUMBING_QUICK_REPLIES.map((tpl) => (
+              <button
+                key={tpl.label}
+                type="button"
+                disabled={isBusy}
+                onClick={() => setDraft(tpl.body)}
+                className="rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/5"
+              >
+                {tpl.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="flex gap-2">
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && canSend && draft.trim() && !isBusy) {
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
             disabled={!canSend || isBusy}
             rows={2}
             aria-label="Reply message composer"
             placeholder={
               canSend
-                ? "Write a direct service reply to this customer..."
+                ? "Write a direct service reply or tap a quick reply above..."
                 : localSuppressed
                   ? "Messaging disabled — contact opted out via STOP."
                   : "Messaging disabled — no valid SMS consent on file."
@@ -237,6 +276,13 @@ export function ConversationThreadPanel({
             {isBusy ? "Sending..." : "Send"}
           </Button>
         </div>
+
+        {canSend && draft.length > 0 && (
+          <p className="text-right text-[11px] text-muted-foreground">
+            {draft.length} chars · ~{estimateSmsSegments(draft)} SMS segment
+            {estimateSmsSegments(draft) === 1 ? "" : "s"}
+          </p>
+        )}
       </form>
 
       {businessMode === "demo" && (

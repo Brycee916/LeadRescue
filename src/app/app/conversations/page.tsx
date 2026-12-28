@@ -66,7 +66,7 @@ export default async function ConversationsWorkspacePage({
               return (
                 <Link
                   key={conv.id}
-                  href={`/app/conversations?id=${conv.id}`}
+                  href={`/app/conversations?id=${conv.id}#active-thread`}
                   className={`block rounded-lg border p-3.5 transition-colors ${
                     selected
                       ? "border-primary bg-primary/5"
@@ -107,7 +107,7 @@ export default async function ConversationsWorkspacePage({
           </div>
 
           {/* Active Thread Detail */}
-          <div className="min-w-0 space-y-3 lg:col-span-8">
+          <div id="active-thread" className="min-w-0 scroll-mt-24 space-y-3 lg:col-span-8">
             {activeThread ? (
               <>
                 {activeThread.conversation.lead_id && (

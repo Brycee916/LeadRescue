@@ -197,18 +197,18 @@ export function DemoSimulatorModal({
       aria-modal="true"
       aria-labelledby="demo-simulator-title"
     >
-      <div className="relative w-full max-w-lg rounded-xl border border-border bg-card shadow-2xl">
-        <div className="flex items-start justify-between border-b border-border p-5">
+      <div className="relative flex max-h-[90vh] w-full max-w-lg flex-col rounded-xl border border-border bg-card shadow-2xl">
+        <div className="flex shrink-0 items-start justify-between border-b border-border p-4 sm:p-5">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 id="demo-simulator-title" className="text-lg font-semibold">
                 Demo Call &amp; SMS Simulator
               </h2>
-              <Badge variant="warning">Mock Provider Only</Badge>
+              <Badge variant="warning">Practice Mode ($0)</Badge>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Exercises the exact production database, RLS policies, and server-side consent gate
-              with $0 telecom cost and zero external network calls.
+              Test missed calls, consent rules, and customer replies safely with zero real calls or
+              texts sent.
             </p>
           </div>
           <button
@@ -221,14 +221,14 @@ export function DemoSimulatorModal({
           </button>
         </div>
 
-        <div className="flex border-b border-border bg-muted/40 px-5 pt-2">
+        <div className="flex shrink-0 border-b border-border bg-muted/40 px-4 pt-2 sm:px-5">
           <button
             type="button"
             onClick={() => {
               setTab("call");
               setResultFeedback(null);
             }}
-            className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+            className={`flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors sm:px-4 sm:text-sm ${
               tab === "call"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -243,7 +243,7 @@ export function DemoSimulatorModal({
               setTab("reply");
               setResultFeedback(null);
             }}
-            className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+            className={`flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors sm:px-4 sm:text-sm ${
               tab === "reply"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -254,9 +254,54 @@ export function DemoSimulatorModal({
           </button>
         </div>
 
-        <div className="p-5">
+        <div className="overflow-y-auto p-4 sm:p-5">
           {tab === "call" ? (
             <form onSubmit={handleSimulateCall} className="space-y-4">
+              {/* 1-Click Quick Scenarios */}
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Quick test scenarios (1-tap fill):
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFromNumber("(503) 555-0177");
+                      setCallerName("Jordan Patel");
+                      setOutcome("no_answer");
+                      setConsentState("granted_service_followup");
+                    }}
+                    className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100"
+                  >
+                    Missed + Pressed 1 (Sends Text)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFromNumber("(503) 555-0178");
+                      setCallerName("Casey Miller");
+                      setOutcome("no_answer");
+                      setConsentState("not_requested");
+                    }}
+                    className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-950 hover:bg-amber-100"
+                  >
+                    Missed — No Consent (Blocks Text)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFromNumber("(503) 555-0179");
+                      setCallerName("Morgan Lee");
+                      setOutcome("answered");
+                      setConsentState("not_requested");
+                    }}
+                    className="rounded-full border border-border bg-muted/60 px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted"
+                  >
+                    Answered Call (No Lead)
+                  </button>
+                </div>
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="sim-caller-phone">Caller Phone Number</Label>

@@ -85,20 +85,19 @@ export function AppShell({
         <div
           role="region"
           aria-label="Demo environment notice"
-          className="border-b-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-amber-950"
+          className="border-b-2 border-amber-300 bg-amber-50 px-3 py-2 text-amber-950 sm:px-4 sm:py-2.5"
         >
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-sm">
-            <div className="flex items-center gap-2 font-medium">
-              <FlaskConical className="h-5 w-5 shrink-0 text-amber-700" />
-              <span>
-                <strong>Demo mode — no real calls or texts are sent.</strong> Using deterministic{" "}
-                <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold">
-                  MockCommunicationsProvider
-                </code>{" "}
-                ($0 cost).
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div className="flex min-w-0 items-center gap-2 font-medium">
+              <FlaskConical className="h-4 w-4 shrink-0 text-amber-700 sm:h-5 sm:w-5" />
+              <span className="leading-snug">
+                <strong>Demo mode — no real calls or texts are sent.</strong>{" "}
+                <span className="hidden sm:inline">
+                  Practice sandbox ($0 cost).
+                </span>
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {isDemoAccount && (
                 <button
                   type="button"
@@ -106,18 +105,20 @@ export function AppShell({
                   onClick={() =>
                     handleSwitchDemoPersona(userRole === "owner" ? "member" : "owner")
                   }
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border-2 border-amber-400 bg-white px-3 py-1 text-sm font-semibold text-amber-950 hover:bg-amber-100"
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-amber-400 bg-white px-2.5 py-1 text-xs font-semibold text-amber-950 hover:bg-amber-100 sm:min-h-[36px] sm:border-2 sm:px-3 sm:text-sm"
                   title="Switch between Owner and Office Helper view"
                 >
-                  <UserCheck className="h-4 w-4" />
-                  Viewing as: {userRole === "owner" ? "Owner" : "Staff Member"} (Switch)
+                  <UserCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span>
+                    Viewing as: {userRole === "owner" ? "Owner" : "Staff Member"} (Switch)
+                  </span>
                 </button>
               )}
               <Button
                 type="button"
                 size="sm"
                 onClick={() => setSimulatorOpen(true)}
-                className="min-h-[36px] bg-amber-900 text-sm text-white hover:bg-amber-800"
+                className="min-h-[34px] bg-amber-900 px-2.5 text-xs text-white hover:bg-amber-800 sm:min-h-[36px] sm:px-3 sm:text-sm"
               >
                 Simulate Call / SMS
               </Button>
@@ -312,11 +313,49 @@ export function AppShell({
           )}
 
           {/* Page Content */}
-          <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+          <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8">
             {children}
           </main>
         </div>
       </div>
+
+      {/* Thumb-friendly Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile Bottom Navigation"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-card/95 px-1 py-1.5 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] backdrop-blur lg:hidden"
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = item.exact
+            ? pathname === item.href
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const shortLabel =
+            item.label === "Call History" ? "Calls" : item.label;
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors ${
+                active
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span className="relative">
+                <Icon className="h-5 w-5" />
+                {item.showBadge && needsResponseCount > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-950">
+                    {needsResponseCount > 9 ? "9+" : needsResponseCount}
+                  </span>
+                )}
+              </span>
+              <span className="truncate">{shortLabel}</span>
+            </Link>
+          );
+        })}
+      </nav>
 
       <DemoSimulatorModal
         open={simulatorOpen}
