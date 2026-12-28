@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Wrench, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +20,6 @@ export function AcceptInviteForm({
   businessName: string;
   role: string;
 }) {
-  const router = useRouter();
   const [fullName, setFullName] = React.useState(defaultName);
   const [password, setPassword] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
@@ -40,13 +38,12 @@ export function AcceptInviteForm({
       const json = await res.json();
       if (!res.ok || !json.ok) {
         setError(json.error?.message || "Unable to accept invitation.");
+        setSubmitting(false);
       } else {
-        router.push("/app");
-        router.refresh();
+        window.location.assign("/app");
       }
     } catch {
       setError("Could not reach the server. Please try again.");
-    } finally {
       setSubmitting(false);
     }
   }

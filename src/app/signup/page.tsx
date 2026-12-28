@@ -2,14 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Wrench, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, NativeSelect } from "@/components/ui/input";
 
 export default function SignupOnboardingPage() {
-  const router = useRouter();
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -40,13 +38,12 @@ export default function SignupOnboardingPage() {
       const json = await res.json();
       if (!res.ok || !json.ok) {
         setError(json.error?.message || "Unable to create workspace.");
+        setLoading(false);
       } else {
-        router.push("/app");
-        router.refresh();
+        window.location.assign("/app");
       }
     } catch {
       setError("Network error while creating account.");
-    } finally {
       setLoading(false);
     }
   }

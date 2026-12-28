@@ -40,7 +40,10 @@ function resolveDataDir(): string {
 }
 
 async function initPgInstance(dataDir: string): Promise<PGlite> {
-  const pg = dataDir === "memory://" ? new PGlite() : new PGlite(dataDir);
+  const pg =
+    dataDir === "memory://"
+      ? new PGlite({ relaxedDurability: true })
+      : new PGlite(dataDir);
   await pg.waitReady;
 
   const migrationPath = path.join(

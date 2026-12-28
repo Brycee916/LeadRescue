@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Wrench, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +9,6 @@ import { Input, Label } from "@/components/ui/input";
 import { LaunchDemoButton } from "@/components/domain/launch-demo-button";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
@@ -30,13 +28,12 @@ export default function LoginPage() {
       const json = await res.json();
       if (!res.ok || !json.ok) {
         setError(json.error?.message || "Sign-in failed.");
+        setLoading(false);
       } else {
-        router.push("/app");
-        router.refresh();
+        window.location.assign("/app");
       }
     } catch {
       setError("Network error while signing in.");
-    } finally {
       setLoading(false);
     }
   }
