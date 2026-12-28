@@ -17,9 +17,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npx next dev -p 3100",
+    command: "node node_modules/next/dist/bin/next start -p 3100",
     url: "http://localhost:3100",
     reuseExistingServer: true,
-    timeout: 90000,
+    stdout: "ignore",
+    stderr: "ignore",
+    timeout: 60000,
   },
 });
