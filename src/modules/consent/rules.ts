@@ -269,7 +269,6 @@ export function renderServiceFollowupTemplate(
 export function estimateSmsSegments(body: string): number {
   if (!body) return 0;
   // Detect non-GSM-7 basic characters
-  // eslint-disable-next-line no-control-regex
   const isAsciiGsmApprox = /^[\x00-\x7F]+$/.test(body);
   if (isAsciiGsmApprox) {
     return body.length <= 160 ? 1 : Math.ceil(body.length / 153);

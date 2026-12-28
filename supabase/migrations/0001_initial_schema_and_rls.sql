@@ -1,7 +1,6 @@
 -- LeadRescue Initial Schema, Indexes, and Row Level Security (RLS)
 -- Compatible with hosted Supabase PostgreSQL and embedded local PostgreSQL (PGlite)
-
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- Note: gen_random_uuid() is built into PostgreSQL 13+ core.
 
 -- 1. Supabase-compatible auth schema & roles shim (no-op on hosted Supabase)
 CREATE SCHEMA IF NOT EXISTS auth;
@@ -56,6 +55,8 @@ $$;
 
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth TO anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE auth.users TO service_role;
+GRANT REFERENCES ON TABLE auth.users TO authenticated, service_role;
 
 -- 2. Core Tables
 
