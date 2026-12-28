@@ -4,49 +4,65 @@
 
 @layer base {
   :root {
-    --background: 210 25% 98%;
-    --foreground: 222 47% 11%;
+    /* Calm, warm, high-contrast palette built for comfortable reading */
+    --background: 214 28% 96%;
+    --foreground: 222 47% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 222 47% 10%;
 
-    --primary: 217 91% 45%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 221 76% 42%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 214 32% 94%;
-    --secondary-foreground: 222 47% 16%;
+    --secondary: 214 32% 92%;
+    --secondary-foreground: 222 47% 14%;
 
-    --muted: 214 25% 94%;
-    --muted-foreground: 215 18% 42%;
+    --muted: 214 28% 93%;
+    --muted-foreground: 215 22% 33%;
 
-    --accent: 214 32% 92%;
-    --accent-foreground: 222 47% 14%;
+    --accent: 214 34% 90%;
+    --accent-foreground: 222 47% 12%;
 
-    --destructive: 0 78% 52%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214 26% 88%;
-    --input: 214 26% 86%;
-    --ring: 217 91% 45%;
+    --border: 214 24% 80%;
+    --input: 214 22% 72%;
+    --ring: 221 76% 42%;
 
-    --sidebar-bg: 222 47% 13%;
-    --sidebar-fg: 210 30% 96%;
-    --sidebar-muted: 215 20% 68%;
-    --sidebar-accent: 220 40% 21%;
+    --sidebar-bg: 220 55% 14%;
+    --sidebar-fg: 210 40% 98%;
+    --sidebar-muted: 214 24% 80%;
+    --sidebar-accent: 221 68% 36%;
 
-    --radius: 0.625rem;
+    --radius: 0.75rem;
   }
 
   * {
     @apply border-border;
   }
 
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-background text-foreground antialiased selection:bg-primary/15 selection:text-primary;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    line-height: 1.55;
   }
 
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Ensure comfortable, legible native form controls on all devices */
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-size: inherit;
   }
 }

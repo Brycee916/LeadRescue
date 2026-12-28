@@ -90,8 +90,79 @@ export async function getBusinessSettingsBundle(
         [businessId]
       );
 
+      const invitationsRes = await tx.query<{
+        id: string;
+        business_id: string;
+        email: string;
+        invited_name: string | null;
+        role: "admin" | "member";
+        accepted_at: string | null;
+        revoked_at: string | null;
+        expires_at: string;
+        created_at: string;
+      }>(
+        `SELECT id, business_id, email, invited_name, role, accepted_at, revoked_at, expires_at, created_at
+         FROM public.team_invitations
+         WHERE business_id = $1
+         ORDER BY created_at DESC
+         LIMIT 50;`,
+        [businessId]
+      );
+
       const runtimeSafety = getRuntimeSafetyConfig();
       const healthState = computeIntegrationHealthState(business, phoneSettings);
+
+      const readinessChecks = [
+        {
+          id: "database",
+          label: "Database & Privacy Protection",
+          status: runtimeSafety.hasSupabaseEnv ? "ready" : "demo",
+          detail: runtimeSafety.hasSupabaseEnv
+            ? "Connected to hosted Supabase PostgreSQL with Row Level Security."
+            : "Running on built-in local PostgreSQL (perfect for testing). Add Supabase details when ready.",
+        },
+        {
+          id: "secrets",
+          label: "Security & Encryption Keys",
+          status:
+            Boolean(process.env.PHONE_ENCRYPTION_SECRET?.trim()) &&
+            (process.env.PHONE_ENCRYPTION_SECRET?.trim().length ?? 0) >= 32
+              ? "ready"
+              : "needs_setup",
+          detail:
+            (process.env.PHONE_ENCRYPTION_SECRET?.trim().length ?? 0) >= 32
+              ? "Custom 32+ character encryption key configured."
+              : "Using temporary local key. Set a permanent 32+ character secret before going live.",
+        },
+        {
+          id: "forwarding",
+          label: "Your Phone Number to Ring",
+          status: phoneSettings?.destination_phone_encrypted ? "ready" : "needs_setup",
+          detail: phoneSettings?.destination_phone_encrypted
+            ? `Saved safely (ending in ${phoneSettings.destination_phone_last4}).`
+            : "Enter the cell or office phone you want incoming calls forwarded to.",
+        },
+        {
+          id: "twilio",
+          label: "Phone & Text Service (Twilio)",
+          status: runtimeSafety.hasTwilioEnv ? "ready" : "needs_setup",
+          detail: runtimeSafety.hasTwilioEnv
+            ? "Twilio credentials detected on the server."
+            : "Not connected yet. Follow the step-by-step guide after creating your Twilio account.",
+        },
+        {
+          id: "live_switch",
+          label: "Safety Switch (Real Texts Off)",
+          status:
+            !runtimeSafety.globalSmsKillSwitch && runtimeSafety.liveSmsEnabled
+              ? "ready"
+              : "demo",
+          detail:
+            !runtimeSafety.globalSmsKillSwitch && runtimeSafety.liveSmsEnabled
+              ? "Live texting is turned ON for approved contacts."
+              : "Real texts are safely OFF right now so nobody gets texted by accident.",
+        },
+      ] as const;
 
       return {
         business,
@@ -106,9 +177,11 @@ export async function getBusinessSettingsBundle(
           : null,
         hours: hoursRes.rows,
         members: membersRes.rows,
+        invitations: invitationsRes.rows,
         suppressedContactsCount: Number.parseInt(suppressedCountRes.rows[0]?.count ?? "0", 10),
         runtimeSafety,
         healthState,
+        readinessChecks,
       };
     },
     pgOverride
@@ -399,4 +472,65 @@ export async function requestBusinessDeletion(
     },
     pgOverride
   );
+}
+
+export async function cancelBusinessDeletionRequest(
+  userId: string,
+  businessId: string,
+  pgOverride?: PGlite
+) {
+  return withUserRls(
+    userId,
+    async (tx) => {
+      const nowIso = new Date().toISOString();
+      const res = await tx.query<BusinessRecord>(
+        `UPDATE public.businesses
+         SET deletion_requested_at = NULL, updated_at = $1
+         WHERE id = $2
+         RETURNING *;`,
+        [nowIso, businessId]
+      );
+      if (!res.rows[0]) {
+        throw new AppError("Only owners or admins can cancel account deletion.", 403, "RLS_FORBIDDEN");
+      }
+      await tx.query(
+        `INSERT INTO public.activity_events (business_id, actor_user_id, entity_type, entity_id, event_type, summary, created_at)
+         VALUES ($1, $2, 'business', $1, 'business.deletion_canceled', 'Account deletion request was canceled.', $3);`,
+        [businessId, userId, nowIso]
+      );
+      return res.rows[0];
+    },
+    pgOverride
+  );
+}
+
+export async function permanentlyDeleteBusinessWorkspace(
+  actorUserId: string,
+  businessId: string,
+  pgOverride?: PGlite
+) {
+  const { withServiceRole } = await import("@/modules/db/pglite");
+  return withServiceRole(async (tx) => {
+    const ownerCheck = await tx.query<{ role: string }>(
+      `SELECT role FROM public.business_memberships WHERE business_id = $1 AND user_id = $2 LIMIT 1;`,
+      [businessId, actorUserId]
+    );
+    if (ownerCheck.rows[0]?.role !== "owner") {
+      throw new AppError(
+        "Only a business owner can permanently delete a workspace.",
+        403,
+        "OWNER_REQUIRED"
+      );
+    }
+
+    // Delete business (ON DELETE CASCADE cleans up all tenant records cleanly)
+    const deleted = await tx.query<{ id: string }>(
+      `DELETE FROM public.businesses WHERE id = $1 RETURNING id;`,
+      [businessId]
+    );
+    if (!deleted.rows[0]) {
+      throw new AppError("Business not found.", 404, "NOT_FOUND");
+    }
+    return { deleted: true };
+  }, pgOverride);
 }

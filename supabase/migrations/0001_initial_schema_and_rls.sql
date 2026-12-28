@@ -92,8 +92,23 @@ CREATE TABLE IF NOT EXISTS public.business_memberships (
   business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   role text NOT NULL CHECK (role IN ('owner', 'admin', 'member')),
+  notifications_read_at timestamptz NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (business_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.team_invitations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  invited_name text NULL,
+  role text NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
+  token_hash text NOT NULL UNIQUE,
+  invited_by_user_id uuid NULL REFERENCES public.profiles(id) ON DELETE SET NULL,
+  accepted_at timestamptz NULL,
+  revoked_at timestamptz NULL,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS public.business_phone_settings (
@@ -270,6 +285,7 @@ CREATE INDEX IF NOT EXISTS idx_activity_business_created ON public.activity_even
 CREATE INDEX IF NOT EXISTS idx_contacts_business_phone ON public.contacts (business_id, phone_number);
 CREATE INDEX IF NOT EXISTS idx_conversations_business_last_msg ON public.conversations (business_id, last_message_at DESC);
 CREATE INDEX IF NOT EXISTS idx_consent_contact_created ON public.consent_records (business_id, contact_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_invitations_business_created ON public.team_invitations (business_id, created_at DESC);
 DROP INDEX IF EXISTS idx_phone_settings_tracking;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_phone_settings_tracking_unique
   ON public.business_phone_settings (tracking_phone_number)
@@ -327,6 +343,9 @@ ALTER TABLE public.businesses FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE public.business_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.business_memberships FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.team_invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.team_invitations FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE public.business_phone_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.business_phone_settings FORCE ROW LEVEL SECURITY;
@@ -420,6 +439,28 @@ CREATE POLICY memberships_update_admin ON public.business_memberships
 
 DROP POLICY IF EXISTS memberships_delete_admin ON public.business_memberships;
 CREATE POLICY memberships_delete_admin ON public.business_memberships
+  FOR DELETE TO authenticated
+  USING (public.is_business_admin(business_id));
+
+-- team_invitations (members can read; ONLY owner/admin can create, update, or revoke invitations)
+DROP POLICY IF EXISTS team_invitations_select ON public.team_invitations;
+CREATE POLICY team_invitations_select ON public.team_invitations
+  FOR SELECT TO authenticated
+  USING (public.is_business_member(business_id));
+
+DROP POLICY IF EXISTS team_invitations_insert_admin ON public.team_invitations;
+CREATE POLICY team_invitations_insert_admin ON public.team_invitations
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_business_admin(business_id));
+
+DROP POLICY IF EXISTS team_invitations_update_admin ON public.team_invitations;
+CREATE POLICY team_invitations_update_admin ON public.team_invitations
+  FOR UPDATE TO authenticated
+  USING (public.is_business_admin(business_id))
+  WITH CHECK (public.is_business_admin(business_id));
+
+DROP POLICY IF EXISTS team_invitations_delete_admin ON public.team_invitations;
+CREATE POLICY team_invitations_delete_admin ON public.team_invitations
   FOR DELETE TO authenticated
   USING (public.is_business_admin(business_id));
 
