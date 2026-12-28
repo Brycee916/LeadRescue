@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { AppError } from "@/lib/errors";
+import { normalizePhoneNumber } from "@/lib/phone";
 import { withUserRls } from "@/modules/db/pglite";
 import type {
   ActivityEventRecord,
@@ -543,4 +544,77 @@ export async function suppressLeadContact(
     pgOverride
   );
 }
+
+/**
+ * Logs a manual direct-call or referral lead under Postgres RLS.
+ * Strictly NEVER grants SMS consent — outbound texting stays blocked unless affirmative consent exists.
+ */
+export async function createManualLead(
+  params: {
+    userId: string;
+    businessId: string;
+    phoneNumber: string;
+    callerName?: string;
+    summary?: string;
+  },
+  pgOverride?: PGlite
+): Promise<{ leadId: string; contactId: string; phoneE164: string }> {
+  const normalized = normalizePhoneNumber(params.phoneNumber);
+  if (!normalized.valid || !normalized.e164) {
+    throw new AppError(
+      normalized.error ?? "Enter a valid US phone number.",
+      400,
+      "INVALID_PHONE"
+    );
+  }
+  const phoneE164 = normalized.e164;
+  const cleanName = params.callerName?.trim().slice(0, 120) || null;
+  const cleanSummary =
+    params.summary?.trim().slice(0, 500) ||
+    "Manual lead added by staff — call back directly (no SMS consent)";
+
+  return withUserRls(
+    params.userId,
+    async (tx) => {
+      const nowIso = new Date().toISOString();
+
+      const contactRes = await tx.query<{ id: string }>(
+        `INSERT INTO public.contacts (business_id, phone_number, display_name, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $4)
+         ON CONFLICT (business_id, phone_number)
+         DO UPDATE SET
+           display_name = COALESCE(EXCLUDED.display_name, public.contacts.display_name),
+           updated_at = EXCLUDED.updated_at
+         RETURNING id;`,
+        [params.businessId, phoneE164, cleanName, nowIso]
+      );
+      const contactId = contactRes.rows[0]!.id;
+
+      const leadRes = await tx.query<{ id: string }>(
+        `INSERT INTO public.leads (
+          business_id, contact_id, source_call_id, status, service_category, summary, created_at, updated_at
+        ) VALUES ($1, $2, NULL, 'new', 'Plumbing Inquiry', $3, $4, $4)
+        RETURNING id;`,
+        [params.businessId, contactId, cleanSummary, nowIso]
+      );
+      const leadId = leadRes.rows[0]!.id;
+
+      await tx.query(
+        `INSERT INTO public.activity_events (business_id, actor_user_id, entity_type, entity_id, event_type, summary, created_at)
+         VALUES ($1, $2, 'lead', $3, 'lead.manual_created', $4, $5);`,
+        [
+          params.businessId,
+          params.userId,
+          leadId,
+          `Manual lead logged for ${cleanName || phoneE164} (callback only — no SMS consent).`,
+          nowIso,
+        ]
+      );
+
+      return { leadId, contactId, phoneE164 };
+    },
+    pgOverride
+  );
+}
+
 

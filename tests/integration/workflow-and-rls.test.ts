@@ -8,7 +8,12 @@ import {
 } from "@/modules/conversations/service";
 import { createIsolatedTestPg, withServiceRole, withUserRls } from "@/modules/db/pglite";
 import { DEMO_IDS } from "@/modules/db/seed";
-import { suppressLeadContact, updateLeadFields } from "@/modules/leads/service";
+import {
+  createManualLead,
+  getLeadDetail,
+  suppressLeadContact,
+  updateLeadFields,
+} from "@/modules/leads/service";
 
 describe("End-to-end call, consent, STOP suppression, idempotency & metrics integration", () => {
   it("enforces answered vs missed lead rules, consent gate, idempotency, STOP opt-out, and manual booking", async () => {
@@ -236,6 +241,23 @@ describe("End-to-end call, consent, STOP suppression, idempotency & metrics inte
     );
     expect(repeatCall.smsSent).toBe(false);
     expect(repeatCall.smsBlockedReason).toMatch(/opted out|suppressed/i);
+
+    // 8. Manual direct-call lead capture: saves lead cleanly and NEVER grants SMS consent
+    const manualLead = await createManualLead(
+      {
+        userId: ownerId,
+        businessId: bizId,
+        phoneNumber: "(503) 555-0189",
+        callerName: "Direct Cell Referral",
+        summary: "Called owner cell about sump pump backup",
+      },
+      pg
+    );
+    expect(manualLead.phoneE164).toBe("+15035550189");
+    const manualDetail = await getLeadDetail(ownerId, bizId, manualLead.leadId, pg);
+    expect(manualDetail.consentRecords).toHaveLength(0);
+    expect(manualDetail.messages).toHaveLength(0);
+    expect(manualDetail.lead.summary).toContain("sump pump");
 
     await pg.close();
   });

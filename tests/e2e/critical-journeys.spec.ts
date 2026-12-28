@@ -26,7 +26,7 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
     await page.goto("/signup");
     await page.getByLabel("Your Full Name").fill("Alex Rivera");
     await page.getByLabel("Owner Email").fill(uniqueEmail);
-    await page.getByLabel(/Password/i).fill("PlumberSafe2026!");
+    await page.getByLabel("Password (8+ characters)").fill("PlumberSafe2026!");
     await page.getByLabel("Plumbing Business Name").fill("Rivera Plumbing E2E");
     await page.getByLabel(/Service Area/i).fill("Tacoma Metro");
     await page.getByRole("button", { name: "Create Plumbing Workspace" }).click();
@@ -207,6 +207,29 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
       innerWidth: window.innerWidth,
     }));
     expect(callsOverflow.scrollWidth).toBeLessThanOrEqual(callsOverflow.innerWidth);
+
+    // Verify mobile drawer Larger Text toggle & Quick Help Guide
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    const drawer = page.getByRole("dialog", { name: "Mobile navigation" });
+    await drawer.getByRole("button", { name: /Larger Text/i }).click();
+    const textSizeAttr = await page.evaluate(() =>
+      document.documentElement.getAttribute("data-text-size")
+    );
+    expect(textSizeAttr).toBe("large");
+    await drawer.getByRole("button", { name: /Quick Help Guide/i }).click();
+    await expect(page.getByRole("heading", { name: "Quick Help Guide" })).toBeVisible();
+    await page.getByRole("button", { name: "Got it" }).click();
+
+    // Verify manual Add Lead on /app/leads keeps SMS strictly disabled
+    await page.goto("/app/leads");
+    await page.getByRole("button", { name: "Add Lead" }).click();
+    await page.getByLabel("Customer Phone Number").fill("(503) 555-0185");
+    await page.getByLabel("Customer Name (Optional)").fill("Direct Cell Caller");
+    await page.getByLabel("What do they need help with?").fill("Main shutoff drip");
+    await page.getByRole("button", { name: "Save Lead" }).click();
+    await page.waitForURL("**/app/leads/**");
+    await expect(page.getByText("No Text Consent — Call Back Manually")).toBeVisible();
+    await expect(page.getByLabel("Reply message composer")).toBeDisabled();
   });
 
   test("3. Health probe, Notifications bell, Safe Test Text, CSV export, Team Invite & Change Password flow", async ({
@@ -279,7 +302,7 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
     await page.waitForURL((url) => url.pathname === "/");
     await page.goto("/login");
     await page.getByLabel(/Email/i).fill("linda.e2e@harborplumbing.example");
-    await page.getByLabel(/Password/i).fill("LindaUpdated2026!");
+    await page.getByLabel("Password", { exact: true }).fill("LindaUpdated2026!");
     await page.getByRole("button", { name: /Sign In/i }).click();
     await page.waitForURL("**/app");
     await expect(page.getByText("Linda Moore", { exact: true })).toBeVisible();

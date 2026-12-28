@@ -16,11 +16,14 @@ import {
   ShieldCheck,
   UserCheck,
   Play,
+  HelpCircle,
+  Type,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DemoSimulatorModal } from "@/components/domain/demo-simulator-modal";
 import { NotificationsBell } from "@/components/layout/notifications-bell";
+import { QuickHelpModal } from "@/components/layout/quick-help-modal";
 import type { BusinessMode, MembershipRole } from "@/types/domain";
 
 interface AppShellProps {
@@ -54,7 +57,39 @@ export function AppShell({
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [simulatorOpen, setSimulatorOpen] = React.useState(false);
+  const [helpOpen, setHelpOpen] = React.useState(false);
   const [switchingRole, setSwitchingRole] = React.useState(false);
+  const [largeText, setLargeText] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("leadrescue_text_size");
+      if (saved === "large") {
+        setLargeText(true);
+        document.documentElement.setAttribute("data-text-size", "large");
+      }
+    } catch {
+      // ignore storage access issues
+    }
+  }, []);
+
+  function toggleLargeText() {
+    setLargeText((prev) => {
+      const next = !prev;
+      try {
+        if (next) {
+          document.documentElement.setAttribute("data-text-size", "large");
+          window.localStorage.setItem("leadrescue_text_size", "large");
+        } else {
+          document.documentElement.removeAttribute("data-text-size");
+          window.localStorage.setItem("leadrescue_text_size", "normal");
+        }
+      } catch {
+        // ignore storage access issues
+      }
+      return next;
+    });
+  }
 
   const isDemoAccount =
     userEmail.endsWith("@harborplumbing.example") && businessMode === "demo";
@@ -233,6 +268,29 @@ export function AppShell({
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+              <Button
+                type="button"
+                variant={largeText ? "secondary" : "ghost"}
+                size="sm"
+                onClick={toggleLargeText}
+                aria-pressed={largeText}
+                title="Switch between Standard and Larger Text size"
+                className="hidden h-9 px-2.5 text-xs sm:inline-flex"
+              >
+                <Type className="h-4 w-4" />
+                <span>{largeText ? "Larger Text: On" : "Larger Text"}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setHelpOpen(true)}
+                aria-label="Open quick help guide"
+                className="hidden h-9 px-2.5 text-xs sm:inline-flex"
+              >
+                <HelpCircle className="h-4 w-4" />
+                <span>Help</span>
+              </Button>
               <NotificationsBell />
               <Button
                 type="button"
@@ -302,6 +360,33 @@ export function AppShell({
                     );
                   })}
                 </nav>
+                <div className="space-y-1.5 border-t border-white/[0.08] p-3">
+                  <button
+                    type="button"
+                    onClick={toggleLargeText}
+                    aria-pressed={largeText}
+                    className="flex h-11 w-full items-center justify-between rounded-md bg-white/[0.06] px-3 text-sm font-medium text-white hover:bg-white/[0.1]"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Type className="h-4 w-4 text-emerald-400" />
+                      Larger Text
+                    </span>
+                    <span className="text-xs text-sidebar-muted">
+                      {largeText ? "ON" : "OFF"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setHelpOpen(true);
+                    }}
+                    className="flex h-11 w-full items-center gap-2.5 rounded-md bg-white/[0.06] px-3 text-sm font-medium text-white hover:bg-white/[0.1]"
+                  >
+                    <HelpCircle className="h-4 w-4 text-emerald-400" />
+                    Quick Help Guide
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -354,6 +439,11 @@ export function AppShell({
       <DemoSimulatorModal
         open={simulatorOpen}
         onClose={() => setSimulatorOpen(false)}
+      />
+      <QuickHelpModal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        businessMode={businessMode}
       />
     </div>
   );

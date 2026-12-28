@@ -10,6 +10,7 @@ import {
   LeadStatusBadge,
 } from "@/components/domain/status-badges";
 import { LeadRowQuickActions } from "@/components/domain/lead-quick-actions";
+import { AddLeadButton } from "@/components/domain/add-lead-button";
 import { formatPhoneDisplay } from "@/lib/phone";
 import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 import { requireSession } from "@/modules/auth/session";
@@ -66,14 +67,16 @@ export default async function LeadsInboxPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Leads Inbox</h1>
-          <p className="text-sm text-muted-foreground">
-            Every unanswered, busy, or failed call in one shared queue with clear consent status
-            and ownership.
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-[26px]">
+            Leads Inbox
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Missed calls and direct leads in one shared queue with clear consent status.
           </p>
         </div>
+        <AddLeadButton />
       </div>
 
       {/* Status Filter Tabs (single scrollable row on mobile) */}

@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Send, ShieldAlert, Lock, FlaskConical, AlertCircle } from "lucide-react";
+import { Send, ShieldAlert, Lock, FlaskConical, AlertCircle, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { DemoSimulatorModal } from "@/components/domain/demo-simulator-modal";
 import { estimateSmsSegments } from "@/modules/consent/rules";
+import { formatPhoneDisplay } from "@/lib/phone";
 import { formatDateTime } from "@/lib/utils";
 import type { BusinessMode, ConsentState, MessageRecord } from "@/types/domain";
 
@@ -154,17 +155,25 @@ export function ConversationThreadPanel({
       {!localSuppressed && consentState !== "granted_service_followup" && (
         <div
           role="status"
-          className="flex items-start gap-2.5 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/90 bg-[#FDF8EC] px-4 py-3 text-xs text-amber-950"
         >
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-          <div>
-            <p className="font-semibold">No Text Consent — Call Back Manually</p>
-            <p className="mt-0.5">
-              Caller consent state is{" "}
-              <code className="rounded bg-amber-100 px-1">{consentState}</code>. Outbound SMS is
-              locked; use the phone callback button to reach this customer.
-            </p>
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <div>
+              <p className="font-semibold">No Text Consent — Call Back Manually</p>
+              <p className="mt-0.5 leading-relaxed text-stone-700">
+                {consentState === "denied"
+                  ? "This caller declined text messages. By law, texting is disabled — please call them instead."
+                  : "This caller did not opt in to text follow-up. By law, texting is disabled — call them back directly."}
+              </p>
+            </div>
           </div>
+          <Button asChild size="sm" variant="outline" className="shrink-0 bg-white">
+            <a href={`tel:${contactPhone}`}>
+              <PhoneCall className="h-3.5 w-3.5" />
+              Call {formatPhoneDisplay(contactPhone)}
+            </a>
+          </Button>
         </div>
       )}
 

@@ -47,6 +47,10 @@
     scroll-behavior: smooth;
   }
 
+  html[data-text-size="large"] {
+    font-size: 18px;
+  }
+
   body {
     @apply bg-background text-foreground antialiased selection:bg-primary/15 selection:text-primary;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";

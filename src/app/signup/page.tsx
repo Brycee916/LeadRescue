@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Wrench, AlertCircle } from "lucide-react";
+import { Wrench, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, NativeSelect } from "@/components/ui/input";
@@ -13,6 +13,7 @@ export default function SignupOnboardingPage() {
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [businessName, setBusinessName] = React.useState("");
   const [timezone, setTimezone] = React.useState("America/Los_Angeles");
   const [serviceArea, setServiceArea] = React.useState("");
@@ -53,10 +54,10 @@ export default function SignupOnboardingPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 py-10">
       <Link href="/" className="mb-6 flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
           <Wrench className="h-4 w-4" />
         </div>
-        <span className="text-lg font-bold">LeadRescue</span>
+        <span className="font-display text-lg font-bold">LeadRescue</span>
       </Link>
 
       <Card className="w-full max-w-lg">
@@ -95,15 +96,27 @@ export default function SignupOnboardingPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="signup-password">Password (8+ characters)</Label>
-              <Input
-                id="signup-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={8}
-                placeholder="Create a strong password"
-                required
-              />
+              <div className="relative">
+                <Input
+                  id="signup-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={8}
+                  placeholder="Create a strong password"
+                  className="pr-16"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  <span>{showPassword ? "Hide" : "Show"}</span>
+                </button>
+              </div>
             </div>
 
             <div className="space-y-1.5">
