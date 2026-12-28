@@ -9,6 +9,7 @@ import { getPg, withServiceRole } from "@/modules/db/pglite";
 import { DEMO_IDS } from "@/modules/db/seed";
 
 const FAKE_TEST_TOKEN = "unit_test_fake_hmac_key_only";
+const FAKE_TEST_ENC_SECRET = "unit_test_only_32_byte_encryption_key_0001";
 
 function buildSignedFormRequest(
   url: string,
@@ -37,6 +38,7 @@ describe("Dormant Twilio webhooks, signature verification & idempotency fixtures
     process.env.GLOBAL_SMS_KILL_SWITCH = "true";
     process.env.COMMUNICATIONS_PROVIDER = "mock";
     process.env.TWILIO_AUTH_TOKEN = FAKE_TEST_TOKEN;
+    process.env.PHONE_ENCRYPTION_SECRET = FAKE_TEST_ENC_SECRET;
   });
 
   afterEach(() => {
@@ -198,5 +200,108 @@ describe("Dormant Twilio webhooks, signature verification & idempotency fixtures
       return res.rows[0]?.is_suppressed;
     });
     expect(contactSuppressed).toBe(true);
+  });
+
+  it("returns TwiML <Message> for inbound HELP and prevents consent flip on retried /consent webhook", async () => {
+    await getPg();
+    process.env.LIVE_CALLS_ENABLED = "true";
+    process.env.LIVE_SMS_ENABLED = "true";
+    process.env.GLOBAL_SMS_KILL_SWITCH = "false";
+    process.env.NEXT_PUBLIC_APP_URL = "https://pilot.leadrescue.example";
+
+    const callSid = "CA_fixture_consent_lock_02";
+    const caller = "+15035550167";
+    const tracking = "+15035550199";
+
+    // Canonical signed URL uses NEXT_PUBLIC_APP_URL even if internal proxy request URL is http://127.0.0.1:3000
+    const publicVoiceUrl = "https://pilot.leadrescue.example/api/webhooks/twilio/voice";
+    const internalVoiceUrl = "http://127.0.0.1:3000/api/webhooks/twilio/voice";
+    const voiceParams = { CallSid: callSid, From: caller, To: tracking, CallStatus: "ringing" };
+    const voiceSig = computeTwilioWebhookSignature(FAKE_TEST_TOKEN, publicVoiceUrl, voiceParams);
+    const voiceRes = await voiceWebhook(
+      new Request(internalVoiceUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "x-twilio-signature": voiceSig,
+        },
+        body: new URLSearchParams(voiceParams).toString(),
+      })
+    );
+    expect(voiceRes.status).toBe(200);
+
+    // 1. Caller times out (no keypress -> not_requested)
+    const publicConsentUrl = "https://pilot.leadrescue.example/api/webhooks/twilio/consent";
+    const internalConsentUrl = "http://127.0.0.1:3000/api/webhooks/twilio/consent";
+    const timeoutParams = { CallSid: callSid, From: caller, To: tracking, Digits: "" };
+    const timeoutRes = await consentWebhook(
+      new Request(internalConsentUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "x-twilio-signature": computeTwilioWebhookSignature(
+            FAKE_TEST_TOKEN,
+            publicConsentUrl,
+            timeoutParams
+          ),
+        },
+        body: new URLSearchParams(timeoutParams).toString(),
+      })
+    );
+    expect(timeoutRes.status).toBe(200);
+
+    // 2. Retried callback carrying Digits=1 must NOT flip consent from not_requested to granted
+    const replayParams = { CallSid: callSid, From: caller, To: tracking, Digits: "1" };
+    await consentWebhook(
+      new Request(internalConsentUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "x-twilio-signature": computeTwilioWebhookSignature(
+            FAKE_TEST_TOKEN,
+            publicConsentUrl,
+            replayParams
+          ),
+        },
+        body: new URLSearchParams(replayParams).toString(),
+      })
+    );
+
+    const savedConsentState = await withServiceRole(async (tx) => {
+      const res = await tx.query<{ consent_state: string }>(
+        `SELECT consent_state FROM public.calls WHERE provider_call_sid = $1;`,
+        [callSid]
+      );
+      return res.rows[0]?.consent_state;
+    });
+    expect(savedConsentState).toBe("not_requested");
+
+    // 3. Inbound HELP returns real TwiML <Message> payload so caller actually receives it
+    const publicSmsInUrl = "https://pilot.leadrescue.example/api/webhooks/twilio/sms-inbound";
+    const internalSmsInUrl = "http://127.0.0.1:3000/api/webhooks/twilio/sms-inbound";
+    const helpParams = {
+      MessageSid: "SM_fixture_help_01",
+      From: caller,
+      To: tracking,
+      Body: "HELP",
+    };
+    const helpRes = await smsInboundWebhook(
+      new Request(internalSmsInUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "x-twilio-signature": computeTwilioWebhookSignature(
+            FAKE_TEST_TOKEN,
+            publicSmsInUrl,
+            helpParams
+          ),
+        },
+        body: new URLSearchParams(helpParams).toString(),
+      })
+    );
+    expect(helpRes.status).toBe(200);
+    const helpXml = await helpRes.text();
+    expect(helpXml).toContain("<Message>");
+    expect(helpXml).toContain("Reply STOP to opt out");
   });
 });

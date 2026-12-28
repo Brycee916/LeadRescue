@@ -270,12 +270,16 @@ CREATE INDEX IF NOT EXISTS idx_activity_business_created ON public.activity_even
 CREATE INDEX IF NOT EXISTS idx_contacts_business_phone ON public.contacts (business_id, phone_number);
 CREATE INDEX IF NOT EXISTS idx_conversations_business_last_msg ON public.conversations (business_id, last_message_at DESC);
 CREATE INDEX IF NOT EXISTS idx_consent_contact_created ON public.consent_records (business_id, contact_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_phone_settings_tracking ON public.business_phone_settings (tracking_phone_number);
+DROP INDEX IF EXISTS idx_phone_settings_tracking;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_phone_settings_tracking_unique
+  ON public.business_phone_settings (tracking_phone_number)
+  WHERE tracking_phone_number IS NOT NULL;
 
--- 4. Table Grants for RLS Roles
+-- 4. Table Grants for RLS Roles (defense-in-depth: webhook_events is service_role only)
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated, service_role;
+REVOKE ALL ON TABLE public.webhook_events FROM anon, authenticated;
 
 -- 5. Security-Definer RLS Helper Functions
 

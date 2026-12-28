@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createRequestId, handleApiError, jsonSuccess, AppError } from "@/lib/errors";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, extractClientIp } from "@/lib/rate-limit";
 import {
   authenticateLocalUser,
   setLocalSessionCookie,
@@ -8,13 +8,13 @@ import {
 
 const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(6, "Password must be at least 6 characters."),
+  password: z.string().min(1, "Password is required.").max(128),
 });
 
 export async function POST(request: Request) {
   const requestId = createRequestId();
   try {
-    const ip = request.headers.get("x-forwarded-for") || "local";
+    const ip = extractClientIp(request);
     const rl = checkRateLimit(`auth:login:${ip}`, 20, 60_000);
     if (!rl.allowed) {
       throw new AppError(

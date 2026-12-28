@@ -13,10 +13,27 @@ const hourEntrySchema = z.object({
   isClosed: z.boolean(),
 });
 
+const safeWebsiteSchema = z
+  .string()
+  .trim()
+  .max(200)
+  .refine(
+    (val) => {
+      if (!val) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Website must be a valid http:// or https:// URL." }
+  );
+
 const patchBusinessSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   category: z.string().trim().min(2).max(60).optional(),
-  website: z.string().trim().max(200).nullable().optional(),
+  website: safeWebsiteSchema.nullable().optional(),
   timezone: z.string().trim().min(2).max(80).optional(),
   serviceArea: z.string().trim().max(200).nullable().optional(),
   ownerEmail: z.string().trim().email().nullable().or(z.literal("")).optional(),

@@ -34,6 +34,7 @@ export interface ProcessInboundSmsResult {
   messageId: string;
   keywordAction: "NONE" | "OPT_OUT_SUPPRESSED" | "HELP_REPLIED";
   contactSuppressed: boolean;
+  autoReplyTwimlBody: string | null;
 }
 
 export async function processInboundSmsMessage(
@@ -75,6 +76,7 @@ export async function processInboundSmsMessage(
         messageId: existingMsg.rows[0]?.id ?? "",
         keywordAction: "NONE",
         contactSuppressed: false,
+        autoReplyTwimlBody: null,
       };
     }
 
@@ -189,6 +191,7 @@ export async function processInboundSmsMessage(
         messageId,
         keywordAction: "OPT_OUT_SUPPRESSED",
         contactSuppressed: true,
+        autoReplyTwimlBody: null,
       };
     }
 
@@ -204,7 +207,7 @@ export async function processInboundSmsMessage(
           conversationId,
           `SM_help_${crypto.randomBytes(6).toString("hex")}`,
           helpBody,
-          business.mode === "demo" ? "simulated" : "sent",
+          business.mode === "demo" ? "simulated" : "queued",
           estimateSmsSegments(helpBody),
           nowIso,
         ]
@@ -221,6 +224,8 @@ export async function processInboundSmsMessage(
         messageId,
         keywordAction: "HELP_REPLIED",
         contactSuppressed: contact.is_suppressed,
+        // Returned to Twilio webhook as <Response><Message>...</Message></Response> so the caller genuinely receives it
+        autoReplyTwimlBody: input.provider === "twilio" ? helpBody : null,
       };
     }
 
@@ -256,6 +261,7 @@ export async function processInboundSmsMessage(
       messageId,
       keywordAction: "NONE",
       contactSuppressed: contact.is_suppressed,
+      autoReplyTwimlBody: null,
     };
   }, pgOverride);
 }

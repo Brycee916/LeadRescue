@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createRequestId, handleApiError, jsonSuccess, AppError } from "@/lib/errors";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, extractClientIp } from "@/lib/rate-limit";
 import {
   registerLocalOwnerAndBusiness,
   setLocalSessionCookie,
@@ -18,7 +18,7 @@ const signupSchema = z.object({
 export async function POST(request: Request) {
   const requestId = createRequestId();
   try {
-    const ip = request.headers.get("x-forwarded-for") || "local";
+    const ip = extractClientIp(request);
     const rl = checkRateLimit(`auth:signup:${ip}`, 10, 60_000);
     if (!rl.allowed) {
       throw new AppError(

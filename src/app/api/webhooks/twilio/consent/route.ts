@@ -46,7 +46,7 @@ export async function POST(request: Request) {
          VALUES ('twilio', $1, 'voice.consent', now(), 'processed')
          ON CONFLICT (provider, provider_event_id) DO NOTHING
          RETURNING id;`,
-        [`consent_${callSid}_${digits || "timeout"}`]
+        [`consent_${callSid}`]
       );
       if (evtIns.rows.length === 0) return;
 

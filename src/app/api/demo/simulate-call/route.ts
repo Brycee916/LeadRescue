@@ -42,8 +42,11 @@ export async function POST(request: Request) {
     }
 
     const body = simulateCallSchema.parse(await request.json());
-    const callSid =
-      body.providerCallSid || `CA_sim_${crypto.randomBytes(8).toString("hex")}`;
+    // Namespace any caller-supplied SID by tenant so simulated calls can never collide across businesses
+    const bizPrefix = session.businessId.replace(/-/g, "").slice(0, 8);
+    const callSid = body.providerCallSid
+      ? `CA_sim_${bizPrefix}_${body.providerCallSid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64)}`
+      : `CA_sim_${bizPrefix}_${crypto.randomBytes(8).toString("hex")}`;
 
     const result = await processInboundCallOutcome({
       businessId: session.businessId,

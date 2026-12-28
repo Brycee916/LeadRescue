@@ -246,9 +246,10 @@ describe("PostgreSQL Row Level Security (RLS) two-business tenant isolation & ro
         expect(bContacts.rows).toHaveLength(0);
         expect(bMessages.rows).toHaveLength(0);
 
-        // Cannot read service-role-only webhook_events
-        const webhooks = await tx.query(`SELECT * FROM public.webhook_events;`);
-        expect(webhooks.rows).toHaveLength(0);
+        // Cannot read service-role-only webhook_events (revoked grant + RLS)
+        await expect(tx.query(`SELECT * FROM public.webhook_events;`)).rejects.toThrow(
+          /permission denied/i
+        );
       },
       pg
     );
@@ -266,6 +267,34 @@ describe("PostgreSQL Row Level Security (RLS) two-business tenant isolation & ro
         pg
       )
     ).rejects.toThrow(/row-level security/i);
+
+    // Cross-tenant tracking phone number hijack is blocked by partial UNIQUE index
+    await expect(
+      updateBusinessPhoneSettings(
+        {
+          userId: DEMO_IDS.ownerUserId,
+          businessId: DEMO_IDS.businessId,
+          trackingPhoneNumber: "+12065550199", // Already owned by Business B
+        },
+        pg
+      )
+    ).rejects.toThrow(/already assigned/i);
+
+    // Cross-tenant CallSid overwrite is rejected even at the service-role processor layer
+    await expect(
+      processInboundCallOutcome(
+        {
+          businessId: DEMO_IDS.businessId,
+          provider: "mock",
+          providerCallSid: "CA_bizB_private_1",
+          providerEventId: "evt_attacker_overwrite_attempt",
+          fromNumber: "+15035550101",
+          rawCallStatus: "no_answer",
+          consentChoice: "granted_service_followup",
+        },
+        pg
+      )
+    ).rejects.toThrow(/collision across businesses/i);
 
     // 2. Business B Owner sees ONLY Business B leads (1 lead) and 0 Business A leads
     await withUserRls(

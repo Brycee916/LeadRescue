@@ -4,6 +4,7 @@ import { normalizePhoneNumber } from "@/lib/phone";
 import { renderServiceFollowupTemplate } from "@/modules/consent/rules";
 import { withServiceRole } from "@/modules/db/pglite";
 import {
+  buildEmptyTwiml,
   buildVoiceConsentGatherTwiml,
   parseAndVerifyTwilioWebhookRequest,
   resolveBusinessByTwilioTrackingNumber,
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
     const fromRaw = form.From?.trim();
     const toRaw = form.To?.trim();
     if (!callSid || !fromRaw || !toRaw) {
-      return handleApiError(new Error("Missing required Twilio voice parameters."), requestId);
+      return twimlXmlResponse(buildEmptyTwiml(), 400);
     }
 
     const { business, phoneSettings } = await resolveBusinessByTwilioTrackingNumber(toRaw);

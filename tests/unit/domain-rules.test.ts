@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { decryptSensitiveValue, encryptSensitiveValue } from "@/lib/crypto";
 import { maskPhoneForLogs, normalizePhoneNumber } from "@/lib/phone";
 import { calculateMedian } from "@/modules/analytics/service";
+import { hashPasswordLocal, verifyPasswordLocal } from "@/modules/db/seed";
+import { checkRateLimit, resetRateLimitsForTests } from "@/lib/rate-limit";
 import {
   classifyInboundSmsKeyword,
   estimateSmsSegments,
@@ -44,7 +46,7 @@ describe("Phone normalization & E.164 validation", () => {
   });
 });
 
-describe("Destination phone encryption", () => {
+describe("Destination phone encryption & salted password hashing", () => {
   it("encrypts with random IV and decrypts losslessly", () => {
     const c1 = encryptSensitiveValue("+15035550100");
     const c2 = encryptSensitiveValue("+15035550100");
@@ -52,6 +54,39 @@ describe("Destination phone encryption", () => {
     expect(c1).not.toContain("5035550100");
     expect(decryptSensitiveValue(c1)).toBe("+15035550100");
     expect(decryptSensitiveValue("corrupted:data")).toBeNull();
+  });
+
+  it("uses unique per-user salts for scrypt password hashing and rejects mismatches", () => {
+    const h1 = hashPasswordLocal("StrongPass2026!");
+    const h2 = hashPasswordLocal("StrongPass2026!");
+    expect(h1).not.toBe(h2);
+    expect(h1.startsWith("scrypt$")).toBe(true);
+    expect(verifyPasswordLocal("StrongPass2026!", h1)).toBe(true);
+    expect(verifyPasswordLocal("WrongPass2026!", h1)).toBe(false);
+    expect(verifyPasswordLocal("StrongPass2026!", "legacy_plain")).toBe(false);
+  });
+
+  it("fails closed when REQUIRE_PROD_SECRETS is set without a 32+ char encryption secret", () => {
+    const prevFlag = process.env.REQUIRE_PROD_SECRETS;
+    const prevSecret = process.env.PHONE_ENCRYPTION_SECRET;
+    process.env.REQUIRE_PROD_SECRETS = "true";
+    delete process.env.PHONE_ENCRYPTION_SECRET;
+    try {
+      expect(() => encryptSensitiveValue("+15035550100")).toThrow(/32 characters|required/i);
+    } finally {
+      if (prevFlag === undefined) delete process.env.REQUIRE_PROD_SECRETS;
+      else process.env.REQUIRE_PROD_SECRETS = prevFlag;
+      if (prevSecret === undefined) delete process.env.PHONE_ENCRYPTION_SECRET;
+      else process.env.PHONE_ENCRYPTION_SECRET = prevSecret;
+    }
+  });
+
+  it("enforces bounded sliding-window rate limiting", () => {
+    resetRateLimitsForTests();
+    expect(checkRateLimit("k1", 2, 60_000).allowed).toBe(true);
+    expect(checkRateLimit("k1", 2, 60_000).allowed).toBe(true);
+    expect(checkRateLimit("k1", 2, 60_000).allowed).toBe(false);
+    resetRateLimitsForTests();
   });
 });
 

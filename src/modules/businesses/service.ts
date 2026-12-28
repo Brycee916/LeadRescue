@@ -277,28 +277,44 @@ export async function updateBusinessPhoneSettings(
       }
 
       const nowIso = new Date().toISOString();
-      const updated = await tx.query<BusinessPhoneSettingsRecord>(
-        `UPDATE public.business_phone_settings
-         SET tracking_phone_number = $1,
-             destination_phone_encrypted = $2,
-             destination_phone_last4 = $3,
-             ring_timeout_seconds = $4,
-             consent_prompt_text = $5,
-             consent_prompt_version = $6,
-             updated_at = $7
-         WHERE business_id = $8
-         RETURNING *;`,
-        [
-          trackingE164,
-          encryptedDest,
-          destLast4,
-          params.ringTimeoutSeconds ?? existing.ring_timeout_seconds,
-          params.consentPromptText?.trim() || existing.consent_prompt_text,
-          params.consentPromptVersion?.trim() || existing.consent_prompt_version,
-          nowIso,
-          params.businessId,
-        ]
-      );
+      let updated;
+      try {
+        updated = await tx.query<BusinessPhoneSettingsRecord>(
+          `UPDATE public.business_phone_settings
+           SET tracking_phone_number = $1,
+               destination_phone_encrypted = $2,
+               destination_phone_last4 = $3,
+               ring_timeout_seconds = $4,
+               consent_prompt_text = $5,
+               consent_prompt_version = $6,
+               updated_at = $7
+           WHERE business_id = $8
+           RETURNING *;`,
+          [
+            trackingE164,
+            encryptedDest,
+            destLast4,
+            params.ringTimeoutSeconds ?? existing.ring_timeout_seconds,
+            params.consentPromptText?.trim() || existing.consent_prompt_text,
+            params.consentPromptVersion?.trim() || existing.consent_prompt_version,
+            nowIso,
+            params.businessId,
+          ]
+        );
+      } catch (err: unknown) {
+        const pgCode =
+          typeof err === "object" && err !== null && "code" in err
+            ? String((err as { code?: unknown }).code)
+            : "";
+        if (pgCode === "23505") {
+          throw new AppError(
+            "That tracking phone number is already assigned to another workspace.",
+            409,
+            "TRACKING_NUMBER_IN_USE"
+          );
+        }
+        throw err;
+      }
 
       if (!updated.rows[0]) {
         throw new AppError(

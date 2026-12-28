@@ -83,11 +83,31 @@ export function buildDialDestinationTwiml(params: {
   ].join("\n");
 }
 
+export function buildMessageTwiml(body: string): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Message>${escapeXml(body)}</Message></Response>`;
+}
+
 export function buildEmptyTwiml(sayText?: string): string {
   if (!sayText) {
     return `<?xml version="1.0" encoding="UTF-8"?><Response/>`;
   }
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Say>${escapeXml(sayText)}</Say><Hangup/></Response>`;
+}
+
+/**
+ * Computes the canonical external webhook URL that Twilio signed, using the configured
+ * NEXT_PUBLIC_APP_URL origin (so reverse proxies/TLS termination work without trusting spoofable Host headers).
+ */
+export function resolveCanonicalWebhookUrl(requestUrl: string): string {
+  const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (!configuredAppUrl) return requestUrl;
+  try {
+    const parsedReq = new URL(requestUrl);
+    const parsedApp = new URL(configuredAppUrl);
+    return `${parsedApp.origin}${parsedReq.pathname}${parsedReq.search}`;
+  } catch {
+    return requestUrl;
+  }
 }
 
 /**
@@ -142,6 +162,10 @@ export class TwilioCommunicationsProvider implements CommunicationsProvider {
       form.set("From", request.from);
     }
     form.set("Body", request.body);
+    const statusCallbackUrl = `${runtime.appUrl.replace(/\/$/, "")}/api/webhooks/twilio/sms-status`;
+    if (statusCallbackUrl.startsWith("https://")) {
+      form.set("StatusCallback", statusCallbackUrl);
+    }
 
     const basicAuth = Buffer.from(`${accountSid}:${authToken}`, "utf8").toString("base64");
     const response = await fetch(endpoint, {
@@ -151,6 +175,7 @@ export class TwilioCommunicationsProvider implements CommunicationsProvider {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: form.toString(),
+      signal: AbortSignal.timeout(10_000),
     });
 
     const payload = (await response.json()) as {
@@ -224,7 +249,7 @@ export async function parseAndVerifyTwilioWebhookRequest(
   }
 
   const signature = request.headers.get("x-twilio-signature");
-  const externalUrl = request.url;
+  const externalUrl = resolveCanonicalWebhookUrl(request.url);
 
   const isValid = verifyTwilioWebhookSignature({
     authToken: process.env.TWILIO_AUTH_TOKEN,

@@ -3,6 +3,8 @@ import { createRequestId, handleApiError, jsonSuccess } from "@/lib/errors";
 import { requireSession } from "@/modules/auth/session";
 import { getLeadDetail, updateLeadFields } from "@/modules/leads/service";
 
+const uuidSchema = z.string().uuid("Invalid lead ID.");
+
 const updateLeadSchema = z.object({
   status: z
     .enum(["new", "contacted", "quoted", "booked", "closed_lost", "spam"])
@@ -20,7 +22,8 @@ export async function GET(
   const requestId = createRequestId();
   try {
     const session = await requireSession();
-    const { leadId } = await context.params;
+    const { leadId: rawLeadId } = await context.params;
+    const leadId = uuidSchema.parse(rawLeadId);
     const detail = await getLeadDetail(session.userId, session.businessId, leadId);
     return jsonSuccess(detail, 200, requestId);
   } catch (error) {
@@ -35,7 +38,8 @@ export async function PATCH(
   const requestId = createRequestId();
   try {
     const session = await requireSession();
-    const { leadId } = await context.params;
+    const { leadId: rawLeadId } = await context.params;
+    const leadId = uuidSchema.parse(rawLeadId);
     const body = updateLeadSchema.parse(await request.json());
 
     const updated = await updateLeadFields({

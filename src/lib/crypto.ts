@@ -2,11 +2,44 @@ import crypto from "crypto";
 
 const ALGORITHM = "aes-256-gcm";
 
+declare global {
+  var __leadRescueDevEncryptionSecret: string | undefined;
+}
+
+function requiresConfiguredSecret(): boolean {
+  return (
+    process.env.REQUIRE_PROD_SECRETS === "true" ||
+    process.env.LIVE_CALLS_ENABLED === "true" ||
+    process.env.LIVE_SMS_ENABLED === "true" ||
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim())
+  );
+}
+
 function deriveKey(): Buffer {
-  const rawSecret =
-    process.env.PHONE_ENCRYPTION_SECRET?.trim() ||
-    "leadrescue-local-dev-only-key-do-not-use-in-prod";
-  return crypto.createHash("sha256").update(rawSecret).digest();
+  const configured = process.env.PHONE_ENCRYPTION_SECRET?.trim();
+  if (configured) {
+    if (requiresConfiguredSecret() && configured.length < 32) {
+      throw new Error(
+        "PHONE_ENCRYPTION_SECRET must be at least 32 characters in live/hosted deployments."
+      );
+    }
+    return crypto.createHash("sha256").update(`lr-phone-enc-v1:${configured}`).digest();
+  }
+
+  if (requiresConfiguredSecret()) {
+    throw new Error(
+      "PHONE_ENCRYPTION_SECRET is required in live/hosted deployments to encrypt destination phone numbers."
+    );
+  }
+
+  // Ephemeral CSPRNG fallback for local zero-config demo/tests only (never hardcoded)
+  if (!globalThis.__leadRescueDevEncryptionSecret) {
+    globalThis.__leadRescueDevEncryptionSecret = crypto.randomBytes(32).toString("hex");
+  }
+  return crypto
+    .createHash("sha256")
+    .update(`lr-phone-enc-dev:${globalThis.__leadRescueDevEncryptionSecret}`)
+    .digest();
 }
 
 export function encryptSensitiveValue(plaintext: string): string {

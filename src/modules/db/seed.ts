@@ -21,8 +21,26 @@ export const DEMO_IDS = {
 } as const;
 
 export function hashPasswordLocal(password: string): string {
-  const salt = "leadrescue_local_auth_v1";
-  return crypto.scryptSync(password, salt, 32).toString("hex");
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 32).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyPasswordLocal(password: string, storedHash: string | null | undefined): boolean {
+  if (!storedHash) return false;
+  if (storedHash.startsWith("scrypt$")) {
+    const parts = storedHash.split("$");
+    if (parts.length !== 3 || !parts[1] || !parts[2]) return false;
+    try {
+      const derived = crypto.scryptSync(password, parts[1], 32);
+      const expected = Buffer.from(parts[2], "hex");
+      if (derived.length !== expected.length) return false;
+      return crypto.timingSafeEqual(derived, expected);
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 export async function seedDemoWorkspaceIfEmpty(pg: PGlite): Promise<void> {

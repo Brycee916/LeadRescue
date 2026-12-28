@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import crypto from "crypto";
 import { AppError } from "@/lib/errors";
 import { withServiceRole, withUserRls } from "@/modules/db/pglite";
-import { DEMO_IDS, hashPasswordLocal } from "@/modules/db/seed";
+import { DEMO_IDS, hashPasswordLocal, verifyPasswordLocal } from "@/modules/db/seed";
 import { isSupabaseConfigured, createSupabaseServerClient } from "@/modules/db/supabase";
 import type { BusinessRecord, MembershipRole } from "@/types/domain";
 
@@ -23,11 +23,54 @@ interface SignedTokenPayload {
   exp: number;
 }
 
-function getSigningSecret(): string {
+declare global {
+  var __leadRescueDevSessionSecret: string | undefined;
+}
+
+function requiresConfiguredSessionSecret(): boolean {
   return (
-    process.env.PHONE_ENCRYPTION_SECRET?.trim() ||
-    "leadrescue-local-session-secret-dev-only"
+    process.env.REQUIRE_PROD_SECRETS === "true" ||
+    process.env.LIVE_CALLS_ENABLED === "true" ||
+    process.env.LIVE_SMS_ENABLED === "true" ||
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim())
   );
+}
+
+function getSigningSecret(): string {
+  const dedicated = process.env.SESSION_SECRET?.trim();
+  if (dedicated) {
+    if (requiresConfiguredSessionSecret() && dedicated.length < 32) {
+      throw new Error(
+        "SESSION_SECRET must be at least 32 characters in live/hosted deployments."
+      );
+    }
+    return dedicated;
+  }
+
+  const encSecret = process.env.PHONE_ENCRYPTION_SECRET?.trim();
+  if (encSecret) {
+    if (requiresConfiguredSessionSecret() && encSecret.length < 32) {
+      throw new Error(
+        "PHONE_ENCRYPTION_SECRET must be at least 32 characters in live/hosted deployments."
+      );
+    }
+    // Domain-separate session HMAC key from encryption key
+    return crypto
+      .createHash("sha256")
+      .update(`lr-session-hmac-v1:${encSecret}`)
+      .digest("hex");
+  }
+
+  if (requiresConfiguredSessionSecret()) {
+    throw new Error(
+      "SESSION_SECRET or PHONE_ENCRYPTION_SECRET (32+ chars) is required in live/hosted deployments."
+    );
+  }
+
+  if (!globalThis.__leadRescueDevSessionSecret) {
+    globalThis.__leadRescueDevSessionSecret = crypto.randomBytes(32).toString("hex");
+  }
+  return globalThis.__leadRescueDevSessionSecret;
 }
 
 export function signSessionToken(payload: SignedTokenPayload): string {
@@ -185,7 +228,6 @@ export async function requireAdminSession(): Promise<SessionContext> {
 
 export async function authenticateLocalUser(emailInput: string, passwordInput: string) {
   const email = emailInput.trim().toLowerCase();
-  const expectedHash = hashPasswordLocal(passwordInput);
 
   return withServiceRole(async (tx) => {
     const res = await tx.query<{ id: string; email: string; encrypted_password: string }>(
@@ -193,7 +235,7 @@ export async function authenticateLocalUser(emailInput: string, passwordInput: s
       [email]
     );
     const user = res.rows[0];
-    if (!user || user.encrypted_password !== expectedHash) {
+    if (!user || !verifyPasswordLocal(passwordInput, user.encrypted_password)) {
       throw new AppError("Invalid email or password.", 401, "INVALID_CREDENTIALS");
     }
 

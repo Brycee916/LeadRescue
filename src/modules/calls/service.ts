@@ -156,7 +156,7 @@ export async function processInboundCallOutcome(
       ? "revoked"
       : input.consentChoice;
 
-    // 4. Upsert call record by provider_call_sid
+    // 4. Upsert call record by provider_call_sid (guarded by business_id so tenants cannot overwrite each other)
     const callRes = await tx.query<{ id: string; consent_record_id: string | null }>(
       `INSERT INTO public.calls (
         business_id, provider, provider_call_sid, from_number, to_number,
@@ -170,6 +170,7 @@ export async function processInboundCallOutcome(
         duration_seconds = COALESCE(EXCLUDED.duration_seconds, public.calls.duration_seconds),
         consent_state = EXCLUDED.consent_state,
         ended_at = EXCLUDED.ended_at
+      WHERE public.calls.business_id = EXCLUDED.business_id
       RETURNING id, consent_record_id;`,
       [
         business.id,
@@ -185,7 +186,14 @@ export async function processInboundCallOutcome(
         `evt:${eventId}`,
       ]
     );
-    const callId = callRes.rows[0]!.id;
+    if (!callRes.rows[0]) {
+      throw new AppError(
+        "Call identifier collision across businesses rejected.",
+        409,
+        "CALL_SID_CONFLICT"
+      );
+    }
+    const callId = callRes.rows[0].id;
 
     // 5. Record consent evidence for auditability
     const promptSnapshot = renderServiceFollowupTemplate(
@@ -357,13 +365,30 @@ export async function processInboundCallOutcome(
     );
 
     const provider = resolveCommunicationsProvider(business.mode);
-    const sendResult = await provider.sendSms({
-      to: callerE164,
-      from: trackingNumber,
-      body,
-      businessId: business.id,
-      consentRecordId: gate.consentRecordId,
-    });
+    let sendResult: {
+      provider: "mock" | "twilio";
+      providerMessageSid: string;
+      deliveryStatus: "queued" | "sent" | "delivered" | "simulated" | "received" | "failed" | "blocked";
+      segmentCount: number;
+      errorCode?: string;
+    };
+    try {
+      sendResult = await provider.sendSms({
+        to: callerE164,
+        from: trackingNumber,
+        body,
+        businessId: business.id,
+        consentRecordId: gate.consentRecordId,
+      });
+    } catch {
+      sendResult = {
+        provider: provider.name,
+        providerMessageSid: `SM_err_${crypto.randomBytes(6).toString("hex")}`,
+        deliveryStatus: "failed",
+        segmentCount: 1,
+        errorCode: "PROVIDER_EXCEPTION",
+      };
+    }
 
     await tx.query(
       `INSERT INTO public.messages (

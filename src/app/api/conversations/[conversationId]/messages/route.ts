@@ -7,6 +7,8 @@ import {
   sendManualConversationMessage,
 } from "@/modules/conversations/service";
 
+const uuidSchema = z.string().uuid("Invalid conversation ID.");
+
 const sendMessageSchema = z.object({
   body: z.string().trim().min(1, "Enter a message.").max(1000),
 });
@@ -18,7 +20,8 @@ export async function GET(
   const requestId = createRequestId();
   try {
     const session = await requireSession();
-    const { conversationId } = await context.params;
+    const { conversationId: rawConversationId } = await context.params;
+    const conversationId = uuidSchema.parse(rawConversationId);
     const thread = await getConversationMessages(
       session.userId,
       session.businessId,
@@ -46,7 +49,8 @@ export async function POST(
       );
     }
 
-    const { conversationId } = await context.params;
+    const { conversationId: rawConversationId } = await context.params;
+    const conversationId = uuidSchema.parse(rawConversationId);
     const { body } = sendMessageSchema.parse(await request.json());
 
     const message = await sendManualConversationMessage({

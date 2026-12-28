@@ -33,8 +33,10 @@ export async function POST(request: Request) {
     }
 
     const body = simulateReplySchema.parse(await request.json());
-    const msgSid =
-      body.providerMessageSid || `SM_sim_in_${crypto.randomBytes(8).toString("hex")}`;
+    const bizPrefix = session.businessId.replace(/-/g, "").slice(0, 8);
+    const msgSid = body.providerMessageSid
+      ? `SM_sim_${bizPrefix}_${body.providerMessageSid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64)}`
+      : `SM_sim_in_${bizPrefix}_${crypto.randomBytes(8).toString("hex")}`;
 
     const result = await processInboundSmsMessage({
       businessId: session.businessId,

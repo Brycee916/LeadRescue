@@ -2,6 +2,7 @@ import { createRequestId, handleApiError } from "@/lib/errors";
 import { processInboundSmsMessage } from "@/modules/conversations/service";
 import {
   buildEmptyTwiml,
+  buildMessageTwiml,
   parseAndVerifyTwilioWebhookRequest,
   resolveBusinessByTwilioTrackingNumber,
   twimlXmlResponse,
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
     const messageSid = form.MessageSid?.trim() || form.SmsSid?.trim();
     const fromRaw = form.From?.trim();
     const toRaw = form.To?.trim();
-    const body = form.Body ?? "";
+    const body = (form.Body ?? "").slice(0, 1600);
 
     if (!messageSid || !fromRaw || !toRaw) {
       return twimlXmlResponse(buildEmptyTwiml(), 400);
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
 
     const { business } = await resolveBusinessByTwilioTrackingNumber(toRaw);
 
-    await processInboundSmsMessage({
+    const result = await processInboundSmsMessage({
       businessId: business.id,
       provider: "twilio",
       providerMessageSid: messageSid,
@@ -33,6 +34,10 @@ export async function POST(request: Request) {
       fromNumber: fromRaw,
       body,
     });
+
+    if (result.autoReplyTwimlBody) {
+      return twimlXmlResponse(buildMessageTwiml(result.autoReplyTwimlBody));
+    }
 
     return twimlXmlResponse(buildEmptyTwiml());
   } catch (error) {
