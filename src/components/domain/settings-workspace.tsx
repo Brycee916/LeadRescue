@@ -167,6 +167,71 @@ export function SettingsWorkspace({
     message: string;
   } | null>(null);
 
+  // Password Change State
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [changingPassword, setChangingPassword] = React.useState(false);
+  const [passwordFeedback, setPasswordFeedback] = React.useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const viewerMember = localMembers.find((m) => m.user_id === viewerUserId);
+  const viewerEmailLower = viewerMember?.email?.toLowerCase() ?? "";
+  const isSeededDemoAccount =
+    business.mode === "demo" &&
+    (viewerEmailLower === "mike@harborplumbing.example" ||
+      viewerEmailLower === "sarah@harborplumbing.example");
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordFeedback(null);
+    if (newPassword.length < 8) {
+      setPasswordFeedback({
+        type: "error",
+        message: "New password must be at least 8 characters.",
+      });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordFeedback({
+        type: "error",
+        message: "New password and confirmation do not match.",
+      });
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setPasswordFeedback({
+          type: "error",
+          message: json.error?.message || "Could not update password.",
+        });
+      } else {
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setPasswordFeedback({
+          type: "success",
+          message: "Your password has been updated.",
+        });
+      }
+    } finally {
+      setChangingPassword(false);
+    }
+  }
+
   async function saveBusinessProfile(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -1220,6 +1285,84 @@ export function SettingsWorkspace({
                   );
                 })}
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Account Security — Change Password (available to both Owners and Staff Members) */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Lock className="h-5 w-5 text-primary" />
+                Your Login Password
+              </CardTitle>
+              <CardDescription>
+                Update the password you use to sign in to LeadRescue. Every team member manages
+                their own password.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isSeededDemoAccount ? (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950">
+                  Built-in Practice Mode demo accounts use fixed sandbox credentials so anyone can
+                  test the app. Sign up for your own workspace to set and change a custom password.
+                </p>
+              ) : (
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <div>
+                      <Label htmlFor="current-password">Current Password</Label>
+                      <Input
+                        id="current-password"
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="new-password">New Password</Label>
+                      <Input
+                        id="new-password"
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="At least 8 characters"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="confirm-password">Confirm New Password</Label>
+                      <Input
+                        id="confirm-password"
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  {passwordFeedback && (
+                    <div
+                      role="status"
+                      className={`rounded-lg border px-3.5 py-2.5 text-sm font-medium ${
+                        passwordFeedback.type === "success"
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                          : "border-rose-300 bg-rose-50 text-rose-900"
+                      }`}
+                    >
+                      {passwordFeedback.message}
+                    </div>
+                  )}
+                  <Button type="submit" disabled={changingPassword}>
+                    {changingPassword ? "Updating Password..." : "Update Password"}
+                  </Button>
+                </form>
+              )}
             </CardContent>
           </Card>
 

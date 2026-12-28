@@ -53,6 +53,16 @@ export function DemoSimulatorModal({
     leadId?: string | null;
   } | null>(null);
 
+  const needsRefreshRef = React.useRef(false);
+
+  const handleClose = React.useCallback(() => {
+    if (needsRefreshRef.current) {
+      needsRefreshRef.current = false;
+      router.refresh();
+    }
+    onClose();
+  }, [onClose, router]);
+
   React.useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
@@ -66,14 +76,15 @@ export function DemoSimulatorModal({
   React.useEffect(() => {
     if (!open) {
       setResultFeedback(null);
+      needsRefreshRef.current = false;
       return;
     }
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") handleClose();
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [open, onClose]);
+  }, [open, handleClose]);
 
   if (!open) return null;
 
@@ -115,7 +126,7 @@ export function DemoSimulatorModal({
           leadId: d.leadId,
         });
         setReplyFrom(fromNumber);
-        router.refresh();
+        needsRefreshRef.current = true;
       }
     } catch {
       setResultFeedback({
@@ -202,7 +213,7 @@ export function DemoSimulatorModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close simulator"
             className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
           >
@@ -321,7 +332,7 @@ export function DemoSimulatorModal({
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={onClose}>
+                <Button type="button" variant="outline" onClick={handleClose}>
                   Close
                 </Button>
                 <Button type="submit" disabled={submitting}>
@@ -383,7 +394,7 @@ export function DemoSimulatorModal({
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
+                <Button type="button" variant="outline" disabled={submitting} onClick={handleClose}>
                   Close
                 </Button>
                 <Button type="submit" disabled={submitting}>
@@ -419,6 +430,7 @@ export function DemoSimulatorModal({
                         variant="outline"
                         onClick={() => {
                           const targetId = resultFeedback.leadId;
+                          needsRefreshRef.current = false;
                           onClose();
                           router.push(`/app/leads/${targetId}`);
                         }}

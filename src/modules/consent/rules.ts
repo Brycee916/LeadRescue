@@ -12,6 +12,9 @@ const OPT_OUT_KEYWORDS = new Set([
   "CANCEL",
   "END",
   "QUIT",
+  "REVOKE",
+  "OPTOUT",
+  "OPT OUT",
 ]);
 
 const HELP_KEYWORDS = new Set(["HELP", "INFO"]);
@@ -50,7 +53,12 @@ export function isMissedCallEligibleForLead(outcome: CallOutcome): boolean {
 }
 
 export function classifyInboundSmsKeyword(body: string): InboundKeywordClassification {
-  const cleaned = body.trim().replace(/[.!?,;:]+$/g, "").trim().toUpperCase();
+  const cleaned = body
+    .trim()
+    .replace(/[.!?,;:]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
   if (OPT_OUT_KEYWORDS.has(cleaned)) {
     return { kind: "OPT_OUT", keyword: cleaned };
   }
@@ -77,6 +85,66 @@ function parseTimeMinutes(hhmm: string | null | undefined): number | null {
     return null;
   }
   return hours * 60 + minutes;
+}
+
+function getTimeZoneOffsetMs(date: Date, timezone: string): number {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = formatter.formatToParts(date);
+  const get = (type: string) =>
+    Number.parseInt(parts.find((p) => p.type === type)?.value ?? "0", 10);
+  const hour = get("hour") % 24;
+  const asUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    hour,
+    get("minute"),
+    get("second")
+  );
+  return asUtc - date.getTime();
+}
+
+/**
+ * Returns the exact UTC ISO timestamp corresponding to 00:00:00 of the current
+ * calendar day in the business's IANA timezone (DST-safe).
+ */
+export function getStartOfLocalDayIso(now: Date, timezone: string): string {
+  const tz = timezone?.trim() || "America/Los_Angeles";
+  try {
+    const dayParts = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
+
+    const year = Number.parseInt(dayParts.find((p) => p.type === "year")?.value ?? "", 10);
+    const month = Number.parseInt(dayParts.find((p) => p.type === "month")?.value ?? "", 10);
+    const day = Number.parseInt(dayParts.find((p) => p.type === "day")?.value ?? "", 10);
+
+    if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
+      throw new Error("Invalid formatted date parts");
+    }
+
+    const utcGuess = Date.UTC(year, month - 1, day, 0, 0, 0);
+    const offset1 = getTimeZoneOffsetMs(new Date(utcGuess), tz);
+    const candidate = utcGuess - offset1;
+    const offset2 = getTimeZoneOffsetMs(new Date(candidate), tz);
+    return new Date(utcGuess - offset2).toISOString();
+  } catch {
+    return new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0)
+    ).toISOString();
+  }
 }
 
 export function getLocalMinutesInTimezone(date: Date, timezone: string): number {

@@ -5,6 +5,7 @@ import { getRuntimeSafetyConfig } from "@/lib/env";
 import { normalizePhoneNumber } from "@/lib/phone";
 import {
   evaluateOutboundSmsGate,
+  getStartOfLocalDayIso,
   isMissedCallEligibleForLead,
   normalizeProviderCallStatus,
   renderServiceFollowupTemplate,
@@ -47,15 +48,21 @@ export interface ProcessInboundCallResult {
   conversationId: string | null;
 }
 
-async function countBusinessSmsSentToday(tx: SqlExecutor, businessId: string): Promise<number> {
+async function countBusinessSmsSentToday(
+  tx: SqlExecutor,
+  businessId: string,
+  timezone: string,
+  now: Date
+): Promise<number> {
+  const startOfLocalDayIso = getStartOfLocalDayIso(now, timezone);
   const res = await tx.query<{ count: string }>(
     `SELECT COUNT(*)::text AS count
      FROM public.messages
      WHERE business_id = $1
        AND direction = 'outbound'
        AND delivery_status IN ('queued', 'sent', 'delivered', 'simulated')
-       AND created_at >= date_trunc('day', now());`,
-    [businessId]
+       AND created_at >= $2::timestamptz;`,
+    [businessId, startOfLocalDayIso]
   );
   return Number.parseInt(res.rows[0]?.count ?? "0", 10);
 }
@@ -287,7 +294,7 @@ export async function processInboundCallOutcome(
     }
 
     // 8. Evaluate authoritative server-side SMS consent & suppression gate
-    const sentTodayCount = await countBusinessSmsSentToday(tx, business.id);
+    const sentTodayCount = await countBusinessSmsSentToday(tx, business.id, business.timezone, now);
     const runtimeConfig = getRuntimeSafetyConfig();
 
     const gate = evaluateOutboundSmsGate({

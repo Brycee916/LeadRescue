@@ -199,11 +199,27 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
     await expect(
       page.getByRole("button", { name: /Enable Live SMS \(Not Configured\)/i })
     ).toBeDisabled();
+
+    // Verify Call History mobile card layout has zero horizontal overflow
+    await page.goto("/app/calls");
+    const callsOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(callsOverflow.scrollWidth).toBeLessThanOrEqual(callsOverflow.innerWidth);
   });
 
-  test("3. Notifications bell, Safe Test Text, CSV export, and Team Invite flow end-to-end", async ({
+  test("3. Health probe, Notifications bell, Safe Test Text, CSV export, Team Invite & Change Password flow", async ({
     page,
+    request,
   }) => {
+    const healthRes = await request.get("/api/health");
+    expect(healthRes.status()).toBe(200);
+    const healthJson = await healthRes.json();
+    expect(healthJson.ok).toBe(true);
+    expect(healthJson.database).toBe("connected");
+    expect(healthJson.runtime.liveSmsEnabled).toBe(false);
+
     await page.goto("/demo");
     await page.getByRole("button", { name: "Enter Demo as Owner" }).click();
     await page.waitForURL("**/app");
@@ -248,6 +264,24 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
     await page.getByLabel(/Create Your Password/i).fill("LindaSafe2026!");
     await page.getByRole("button", { name: /Accept Invite & Open Inbox/i }).click();
     await page.waitForURL("**/app");
-    await expect(page.getByText("Linda Moore")).toBeVisible();
+    await expect(page.getByText("Linda Moore", { exact: true })).toBeVisible();
+
+    // Newly invited user can update their own password and sign back in with it
+    await page.goto("/app/settings");
+    await page.getByRole("tab", { name: "Team & Backups" }).click();
+    await page.getByLabel("Current Password").fill("LindaSafe2026!");
+    await page.getByLabel("New Password", { exact: true }).fill("LindaUpdated2026!");
+    await page.getByLabel("Confirm New Password").fill("LindaUpdated2026!");
+    await page.getByRole("button", { name: "Update Password" }).click();
+    await expect(page.getByText("Your password has been updated.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await page.goto("/login");
+    await page.getByLabel(/Email/i).fill("linda.e2e@harborplumbing.example");
+    await page.getByLabel(/Password/i).fill("LindaUpdated2026!");
+    await page.getByRole("button", { name: /Sign In/i }).click();
+    await page.waitForURL("**/app");
+    await expect(page.getByText("Linda Moore", { exact: true })).toBeVisible();
   });
 });

@@ -83,10 +83,10 @@ export default async function LeadDetailPage({
       </div>
 
       {/* Main Two-Column Layout */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Lifecycle Controls + Conversation Thread + Internal Notes */}
-        <div className="space-y-6 lg:col-span-7">
-          <Card>
+        <div className="min-w-0 space-y-6 lg:col-span-7">
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle>Lead Status &amp; Ownership</CardTitle>
               <CardDescription>
@@ -117,7 +117,7 @@ export default async function LeadDetailPage({
             messages={messages}
           />
 
-          <Card>
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary" />
@@ -131,9 +131,9 @@ export default async function LeadDetailPage({
         </div>
 
         {/* Right Column: Consent Evidence Proof + Call History + Audit Trail */}
-        <div className="space-y-6 lg:col-span-5">
+        <div className="min-w-0 space-y-6 lg:col-span-5">
           {/* Consent Evidence Panel (Internal Business Staff Only — Spec Section 9) */}
-          <Card>
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />

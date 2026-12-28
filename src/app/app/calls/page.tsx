@@ -82,79 +82,143 @@ export default async function CallActivityPage({
           </CardContent>
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Timestamp</th>
-                  <th className="px-4 py-3">Caller</th>
-                  <th className="px-4 py-3">Outcome</th>
-                  <th className="px-4 py-3">Duration</th>
-                  <th className="px-4 py-3">Consent Captured</th>
-                  <th className="px-4 py-3">Lead Link</th>
-                  {isAdmin && <th className="px-4 py-3">Admin Debug</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {calls.map((c) => (
-                  <tr key={c.id} className="hover:bg-muted/30">
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
-                      {formatDateTime(c.created_at)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium">
+        <>
+          {/* Mobile Call Cards */}
+          <div className="space-y-3 md:hidden">
+            {calls.map((c) => (
+              <Card key={c.id} className="min-w-0">
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-base font-bold text-foreground">
                         {c.contact_name || formatPhoneDisplay(c.from_number)}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {formatPhoneDisplay(c.from_number)} &rarr;{" "}
-                        {formatPhoneDisplay(c.to_number)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <CallOutcomeBadge outcome={c.normalized_status} />
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatPhoneDisplay(c.from_number)} · {formatDateTime(c.created_at)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-muted-foreground">
                       {c.duration_seconds ?? 0}s
-                    </td>
-                    <td className="px-4 py-3">
-                      <ConsentStateBadge state={c.consent_state} />
-                    </td>
-                    <td className="px-4 py-3">
-                      {c.lead_id ? (
-                        <div className="flex items-center gap-2">
-                          <LeadStatusBadge status={c.lead_status} />
-                          <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
-                            <Link href={`/app/leads/${c.lead_id}`}>View Lead</Link>
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          None (Answered / Non-missed)
-                        </span>
-                      )}
-                    </td>
-                    {isAdmin && (
-                      <td className="px-4 py-3">
-                        <details className="text-xs">
-                          <summary className="cursor-pointer font-medium text-primary">
-                            Inspect metadata
-                          </summary>
-                          <div className="mt-1.5 space-y-0.5 rounded bg-muted p-2 font-mono text-[11px]">
-                            <div>Provider: {c.provider}</div>
-                            <div>Raw status: {c.provider_status || "—"}</div>
-                            <div>SID: {c.provider_call_sid || "—"}</div>
-                            <div>Ref: {c.raw_event_reference || "—"}</div>
-                          </div>
-                        </details>
-                      </td>
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <CallOutcomeBadge outcome={c.normalized_status} />
+                    <ConsentStateBadge state={c.consent_state} />
+                    {c.lead_id && <LeadStatusBadge status={c.lead_status} />}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+                    <Button asChild size="sm" variant="secondary">
+                      <a href={`tel:${c.from_number}`}>
+                        <PhoneCall className="h-3.5 w-3.5" />
+                        Call Back
+                      </a>
+                    </Button>
+                    {c.lead_id ? (
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/app/leads/${c.lead_id}`}>View Lead &rarr;</Link>
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        Answered (no missed lead)
+                      </span>
                     )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                  </div>
+
+                  {isAdmin && (
+                    <details className="text-xs">
+                      <summary className="cursor-pointer font-medium text-primary">
+                        Inspect metadata
+                      </summary>
+                      <div className="mt-1.5 space-y-0.5 break-all rounded bg-muted p-2 font-mono text-[11px]">
+                        <div>Provider: {c.provider}</div>
+                        <div>Raw status: {c.provider_status || "—"}</div>
+                        <div>SID: {c.provider_call_sid || "—"}</div>
+                        <div>Ref: {c.raw_event_reference || "—"}</div>
+                      </div>
+                    </details>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
           </div>
-        </Card>
+
+          {/* Desktop Call Table */}
+          <Card className="hidden overflow-hidden md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-border bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3">Timestamp</th>
+                    <th className="px-4 py-3">Caller</th>
+                    <th className="px-4 py-3">Outcome</th>
+                    <th className="px-4 py-3">Duration</th>
+                    <th className="px-4 py-3">Consent Captured</th>
+                    <th className="px-4 py-3">Lead Link</th>
+                    {isAdmin && <th className="px-4 py-3">Admin Debug</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {calls.map((c) => (
+                    <tr key={c.id} className="hover:bg-muted/30">
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                        {formatDateTime(c.created_at)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium">
+                          {c.contact_name || formatPhoneDisplay(c.from_number)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {formatPhoneDisplay(c.from_number)} &rarr;{" "}
+                          {formatPhoneDisplay(c.to_number)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <CallOutcomeBadge outcome={c.normalized_status} />
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        {c.duration_seconds ?? 0}s
+                      </td>
+                      <td className="px-4 py-3">
+                        <ConsentStateBadge state={c.consent_state} />
+                      </td>
+                      <td className="px-4 py-3">
+                        {c.lead_id ? (
+                          <div className="flex items-center gap-2">
+                            <LeadStatusBadge status={c.lead_status} />
+                            <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                              <Link href={`/app/leads/${c.lead_id}`}>View Lead</Link>
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            None (Answered / Non-missed)
+                          </span>
+                        )}
+                      </td>
+                      {isAdmin && (
+                        <td className="px-4 py-3">
+                          <details className="text-xs">
+                            <summary className="cursor-pointer font-medium text-primary">
+                              Inspect metadata
+                            </summary>
+                            <div className="mt-1.5 space-y-0.5 rounded bg-muted p-2 font-mono text-[11px]">
+                              <div>Provider: {c.provider}</div>
+                              <div>Raw status: {c.provider_status || "—"}</div>
+                              <div>SID: {c.provider_call_sid || "—"}</div>
+                              <div>Ref: {c.raw_event_reference || "—"}</div>
+                            </div>
+                          </details>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
       )}
     </div>
   );

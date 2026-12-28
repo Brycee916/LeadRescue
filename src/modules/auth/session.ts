@@ -302,13 +302,24 @@ export async function registerLocalOwnerAndBusiness(input: {
       [businessId, userId]
     );
 
-    // Assign unique mock tracking number for demo testing
-    const randomLast4 = String(Math.floor(1000 + Math.random() * 8999));
+    // Assign a collision-safe unique mock tracking number for demo testing
+    let mockTrackingNumber: string | null = null;
+    for (let attempt = 0; attempt < 15; attempt++) {
+      const candidate = `+1503555${String(crypto.randomInt(1000, 9999))}`;
+      const taken = await tx.query<{ id: string }>(
+        `SELECT id FROM public.business_phone_settings WHERE tracking_phone_number = $1 LIMIT 1;`,
+        [candidate]
+      );
+      if (taken.rows.length === 0) {
+        mockTrackingNumber = candidate;
+        break;
+      }
+    }
     await tx.query(
       `INSERT INTO public.business_phone_settings (
         business_id, provider, tracking_phone_number, ring_timeout_seconds, sms_mode, sms_enabled
       ) VALUES ($1, 'mock', $2, 20, 'test', false);`,
-      [businessId, `+1503555${randomLast4}`]
+      [businessId, mockTrackingNumber]
     );
 
     for (let day = 0; day <= 6; day++) {
@@ -321,6 +332,61 @@ export async function registerLocalOwnerAndBusiness(input: {
     }
 
     return { userId, businessId };
+  });
+}
+
+export async function changeLocalUserPassword(input: {
+  userId: string;
+  businessId: string;
+  currentPassword: string;
+  newPassword: string;
+}) {
+  return withServiceRole(async (tx) => {
+    const res = await tx.query<{ id: string; email: string; encrypted_password: string }>(
+      `SELECT id, email, encrypted_password FROM auth.users WHERE id = $1 LIMIT 1;`,
+      [input.userId]
+    );
+    const user = res.rows[0];
+    if (!user) {
+      throw new AppError("Account not found.", 404, "ACCOUNT_NOT_FOUND");
+    }
+
+    if (
+      user.id === DEMO_IDS.ownerUserId ||
+      user.id === DEMO_IDS.coordinatorUserId
+    ) {
+      throw new AppError(
+        "Built-in Practice Mode demo accounts use fixed sandbox credentials. Create your own workspace to manage a custom password.",
+        403,
+        "DEMO_PASSWORD_LOCKED"
+      );
+    }
+
+    if (!verifyPasswordLocal(input.currentPassword, user.encrypted_password)) {
+      throw new AppError("Current password is incorrect.", 401, "INVALID_CURRENT_PASSWORD");
+    }
+
+    if (input.currentPassword === input.newPassword) {
+      throw new AppError(
+        "New password must be different from your current password.",
+        400,
+        "PASSWORD_UNCHANGED"
+      );
+    }
+
+    const newHash = hashPasswordLocal(input.newPassword);
+    await tx.query(`UPDATE auth.users SET encrypted_password = $1 WHERE id = $2;`, [
+      newHash,
+      user.id,
+    ]);
+
+    await tx.query(
+      `INSERT INTO public.activity_events (business_id, actor_user_id, entity_type, entity_id, event_type, summary)
+       VALUES ($1, $2, 'user', $2, 'auth.password_changed', 'User updated their account password.');`,
+      [input.businessId, user.id]
+    );
+
+    return { updated: true };
   });
 }
 

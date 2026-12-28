@@ -9,6 +9,7 @@ import {
   classifyInboundSmsKeyword,
   estimateSmsSegments,
   evaluateOutboundSmsGate,
+  getStartOfLocalDayIso,
   isMissedCallEligibleForLead,
   isWithinQuietHours,
   normalizeProviderCallStatus,
@@ -120,8 +121,21 @@ describe("Call outcome normalization & missed-call lead eligibility", () => {
 });
 
 describe("STOP/opt-out and HELP keyword classification", () => {
-  it("recognizes all required carrier opt-out keywords case-insensitively", () => {
-    for (const word of ["stop", "STOP!", "StopAll", "unsubscribe", "CANCEL.", "end", "QUIT"]) {
+  it("recognizes all required carrier and FCC opt-out keywords case-insensitively", () => {
+    for (const word of [
+      "stop",
+      "STOP!",
+      "StopAll",
+      "unsubscribe",
+      "CANCEL.",
+      "end",
+      "QUIT",
+      "revoke",
+      "REVOKE!",
+      "optout",
+      "opt out",
+      "OPT   OUT.",
+    ]) {
       const res = classifyInboundSmsKeyword(word);
       expect(res.kind).toBe("OPT_OUT");
     }
@@ -137,6 +151,23 @@ describe("STOP/opt-out and HELP keyword classification", () => {
 });
 
 describe("Quiet hours, daily caps & server-side outbound SMS consent gate", () => {
+  it("computes DST-safe local midnight for daily SMS cap windows", () => {
+    // 2026-12-29T02:00:00Z is 6:00 PM PST on Dec 28 -> local day started Dec 28 08:00:00Z
+    expect(
+      getStartOfLocalDayIso(new Date("2026-12-29T02:00:00Z"), "America/Los_Angeles")
+    ).toBe("2026-12-28T08:00:00.000Z");
+
+    // Summer PDT (UTC-7): 2026-07-15T18:00:00Z is 11:00 AM PDT -> started 07:00:00Z
+    expect(
+      getStartOfLocalDayIso(new Date("2026-07-15T18:00:00Z"), "America/Los_Angeles")
+    ).toBe("2026-07-15T07:00:00.000Z");
+
+    // Invalid timezone safely falls back to UTC midnight
+    expect(
+      getStartOfLocalDayIso(new Date("2026-12-28T15:30:00Z"), "Invalid/Timezone")
+    ).toBe("2026-12-28T00:00:00.000Z");
+  });
+
   it("detects overnight quiet hours in business timezone", () => {
     // 05:30 UTC is 21:30 PT (within 21:00 -> 08:00 quiet window)
     const lateNightPt = new Date("2026-12-28T05:30:00Z");

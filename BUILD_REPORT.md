@@ -52,9 +52,10 @@ LeadRescue is a complete, locally runnable, full-stack **Next.js App Router + Ty
 | `/app/settings` | 4-tab workspace: Business Profile & Hours, Phone Setup (with two-leg forwarding cost warning & disabled live SMS button), Messaging & Consent Template Preview, Team & Account (JSON export & deletion request dialog) |
 
 ### API & Webhook Routes
-- Auth: `POST /api/auth/login`, `POST /api/auth/signup`, `POST /api/auth/demo-login`, `POST /api/auth/logout`
-- App Data: `GET /api/dashboard/summary`, `GET /api/leads`, `GET/PATCH /api/leads/[leadId]`, `POST /api/leads/[leadId]/notes`, `POST /api/leads/[leadId]/assign`, `GET /api/conversations`, `GET/POST /api/conversations/[conversationId]/messages`, `GET /api/calls`
-- Settings: `GET/PATCH /api/settings/business`, `PATCH /api/settings/phone`, `GET /api/settings/export`, `POST /api/settings/delete-request`
+- Operational: `GET /api/health`
+- Auth: `POST /api/auth/login`, `POST /api/auth/signup`, `POST /api/auth/demo-login`, `POST /api/auth/logout`, `POST /api/auth/change-password`
+- App Data: `GET /api/dashboard/summary`, `GET /api/leads`, `GET/PATCH /api/leads/[leadId]`, `POST /api/leads/[leadId]/notes`, `POST /api/leads/[leadId]/assign`, `GET /api/conversations`, `GET/POST /api/conversations/[conversationId]/messages`, `GET /api/calls`, `GET/POST /api/notifications`
+- Settings & Team: `GET/PATCH /api/settings/business`, `PATCH /api/settings/phone`, `POST /api/settings/test-sms`, `GET /api/settings/export`, `POST/DELETE /api/settings/delete-request`, `GET/POST /api/team/invitations`, `POST /api/team/invitations/accept`
 - Demo Simulator (rejected in live mode): `POST /api/demo/simulate-call`, `POST /api/demo/simulate-reply`
 - Dormant Twilio Webhooks: `POST /api/webhooks/twilio/voice`, `/consent`, `/dial-status`, `/sms-inbound`, `/sms-status`
 
@@ -98,11 +99,11 @@ npm run test:e2e   # Playwright desktop & mobile E2E browser journeys
 |---|---|---|
 | TypeScript (`npm run typecheck`) | **PASS** | 0 errors (strict mode + `noUncheckedIndexedAccess`) |
 | ESLint (`npm run lint`) | **PASS** | 0 warnings, 0 errors |
-| Vitest (`npm test`) | **PASS** | **18 / 18 passed** across 3 suites (`domain-rules.test.ts`, `workflow-and-rls.test.ts` including 2-business RLS isolation & member role denial, `twilio-webhooks.test.ts` including dormant rejection, forged signature `403`, and idempotency) |
-| Production Build (`npm run build`) | **PASS** | Clean build of all 30 static/dynamic routes |
-| Playwright E2E (`npm run test:e2e`) | **PASS** | **2 / 2 passed** in headless Chrome: full signup → empty state → no-consent block → answered call → consented missed call → customer SMS reply → manual reply → internal note → mark contacted & booked → STOP suppression → updated dashboard counters + mobile responsive layout & disabled member/live controls |
+| Vitest (`npm test`) | **PASS** | **26 / 26 passed** across 4 suites (`domain-rules.test.ts` including FCC `REVOKE`/`OPTOUT`/`OPT OUT` keywords & DST-safe local day cap, `workflow-and-rls.test.ts`, `team-notifications-deletion.test.ts`, `twilio-webhooks.test.ts`) |
+| Production Build (`npm run build`) | **PASS** | Clean build of all 35 static/dynamic routes |
+| Playwright E2E (`npm run test:e2e`) | **PASS** | **3 / 3 passed** in headless Chromium: full onboarding/consent/SMS/STOP/booking/metrics flow, mobile `390×844` zero-overflow verification (`/app`, `/app/calls`, `/app/settings`) & member restrictions, plus `/api/health`, notifications, safe test text, CSV export, team invite, and Change Password flow |
 | Client Bundle Secret Scan | **PASS** | 0 matches for `SUPABASE_SERVICE_ROLE_KEY`, `TWILIO_AUTH_TOKEN`, or `PHONE_ENCRYPTION_SECRET` in `.next/static/**/*.js` |
-| Visual Browser Screenshot Audit | **PASS** | Inspected landing page, Leads inbox (desktop & mobile 390×844), Lead detail, and Phone Settings screenshots; `CONSOLE_ERRORS_COUNT: 0`. Tightened Leads table padding and badge wrapping after inspecting desktop screenshot. |
+| Visual Browser Screenshot Audit | **PASS** | Verified mobile (`390×844`) zero horizontal overflow across header, notifications popover, Overview cards, Leads Inbox, and Settings; `CONSOLE_ERRORS_COUNT: 0`. |
 
 ---
 

@@ -58,9 +58,9 @@ export default async function ConversationsWorkspacePage({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Thread List */}
-          <div className="space-y-2 lg:col-span-4">
+          <div className="min-w-0 space-y-2 lg:col-span-4">
             {conversations.map((conv) => {
               const selected = conv.id === activeId;
               return (
@@ -74,7 +74,7 @@ export default async function ConversationsWorkspacePage({
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">
                         {conv.contact_name || formatPhoneDisplay(conv.contact_phone)}
                       </p>
@@ -107,11 +107,11 @@ export default async function ConversationsWorkspacePage({
           </div>
 
           {/* Active Thread Detail */}
-          <div className="space-y-3 lg:col-span-8">
+          <div className="min-w-0 space-y-3 lg:col-span-8">
             {activeThread ? (
               <>
                 {activeThread.conversation.lead_id && (
-                  <div className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-xs">
                     <div className="flex items-center gap-2">
                       <span className="text-muted-foreground">Linked Lead Status:</span>
                       <LeadStatusBadge status={activeThread.conversation.lead_status} />

@@ -7,6 +7,7 @@ import {
   classifyInboundSmsKeyword,
   estimateSmsSegments,
   evaluateOutboundSmsGate,
+  getStartOfLocalDayIso,
 } from "@/modules/consent/rules";
 import { withServiceRole, withUserRls } from "@/modules/db/pglite";
 import { resolveCommunicationsProvider } from "@/modules/integrations/registry";
@@ -326,14 +327,15 @@ export async function sendManualConversationMessage(
       );
       const latestConsent = consentRes.rows[0];
 
+      const startOfLocalDayIso = getStartOfLocalDayIso(new Date(), business.timezone);
       const sentTodayRes = await tx.query<{ count: string }>(
         `SELECT COUNT(*)::text AS count
          FROM public.messages
          WHERE business_id = $1
            AND direction = 'outbound'
            AND delivery_status IN ('queued', 'sent', 'delivered', 'simulated')
-           AND created_at >= date_trunc('day', now());`,
-        [params.businessId]
+           AND created_at >= $2::timestamptz;`,
+        [params.businessId, startOfLocalDayIso]
       );
       const sentTodayCount = Number.parseInt(sentTodayRes.rows[0]?.count ?? "0", 10);
 

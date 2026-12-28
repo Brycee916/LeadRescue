@@ -32,3 +32,9 @@
 ## Checkpoint 6: Final Review & Build Report
 - [x] Complete Playwright E2E suite, production `next build`, secret scan, and live browser screenshot inspection.
 - [x] Produce comprehensive `BUILD_REPORT.md`.
+
+## Checkpoint 7: Mobile, Compliance & Operational Hardening
+- [x] Eliminate mobile (`390×844`) horizontal overflow across AppShell header, Notifications popover, Overview cards, Conversations, Lead Detail, and add responsive mobile cards on Call History (`/app/calls`).
+- [x] Add FCC TCPA standardized opt-out keywords (`REVOKE`, `OPTOUT`, `OPT OUT`) and DST-safe business-timezone daily SMS cap calculation.
+- [x] Add operational health probe (`GET /api/health`), custom branded `not-found.tsx`, collision-safe signup tracking number allocation, and self-service password change (`POST /api/auth/change-password`).
+
