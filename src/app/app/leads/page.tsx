@@ -77,7 +77,7 @@ export default async function LeadsInboxPage({
       </div>
 
       {/* Status Filter Pills */}
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Lead status filters">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lead status filters">
         {STATUS_TABS.map((tab) => {
           const isCurrent = activeStatus === tab.value;
           return (
@@ -86,10 +86,10 @@ export default async function LeadsInboxPage({
               href={`/app/leads?status=${tab.value}`}
               role="tab"
               aria-selected={isCurrent}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[40px] items-center rounded-full border-2 px-4 py-1.5 text-sm font-semibold transition-colors ${
                 isCurrent
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+                  : "border-border bg-card text-foreground hover:bg-accent"
               }`}
             >
               {tab.label}
@@ -163,148 +163,83 @@ export default async function LeadsInboxPage({
         </CardContent>
       </Card>
 
-      {/* Results: Desktop Table + Mobile Cards */}
+      {/* Results: Spacious, Zero-Overflow Lead Cards (easy to read on every screen size) */}
       {leads.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-14 text-center">
-            <Inbox className="h-10 w-10 text-muted-foreground/60" />
-            <h2 className="mt-3 text-base font-semibold">No leads match your current filters</h2>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Reset your search filters or use the Demo Call Simulator in the top banner to
-              simulate a new missed plumbing call.
+            <Inbox className="h-12 w-12 text-muted-foreground/60" />
+            <h2 className="mt-3 text-lg font-bold">No leads match your current filters</h2>
+            <p className="mt-1 max-w-md text-[15px] text-muted-foreground">
+              Reset your search filters or click <strong>Simulate Call / SMS</strong> above to
+              try a practice missed call.
             </p>
-            <Button asChild variant="outline" size="sm" className="mt-4">
+            <Button asChild variant="outline" className="mt-4">
               <Link href="/app/leads">Clear Filters</Link>
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <>
-          {/* Desktop Table */}
-          <Card className="hidden overflow-hidden md:block">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                  <tr>
-                    <th className="px-3.5 py-3">Caller</th>
-                    <th className="px-3 py-3">Time</th>
-                    <th className="px-3 py-3">Outcome</th>
-                    <th className="px-3 py-3">SMS Consent</th>
-                    <th className="px-3 py-3">Thread</th>
-                    <th className="px-3 py-3">Status</th>
-                    <th className="px-3 py-3">Assigned</th>
-                    <th className="px-3.5 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {leads.map((lead) => (
-                    <tr key={lead.id} className="hover:bg-muted/30">
-                      <td className="px-3.5 py-3">
-                        <Link
-                          href={`/app/leads/${lead.id}`}
-                          className="font-semibold text-foreground hover:text-primary hover:underline"
-                        >
-                          {lead.contact_name || formatPhoneDisplay(lead.contact_phone)}
-                        </Link>
-                        <p className="text-xs text-muted-foreground">
-                          {formatPhoneDisplay(lead.contact_phone)}
-                        </p>
-                        {lead.summary && (
-                          <p className="mt-0.5 max-w-[200px] truncate text-xs text-muted-foreground">
-                            {lead.summary}
-                          </p>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
-                        <div>{formatDateTime(lead.call_started_at || lead.created_at)}</div>
-                        <div>Active {formatRelativeTime(lead.updated_at)}</div>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3">
-                        <CallOutcomeBadge outcome={lead.call_outcome} />
-                      </td>
-                      <td className="px-3 py-3">
-                        <ConsentStateBadge
-                          state={lead.consent_state}
-                          isSuppressed={lead.is_suppressed}
-                        />
-                      </td>
-                      <td className="px-3 py-3">
-                        <ConversationStatusBadge status={lead.conversation_status} />
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3">
-                        <LeadStatusBadge status={lead.status} />
-                      </td>
-                      <td className="px-3 py-3 text-xs text-muted-foreground">
-                        {lead.assigned_user_name || "Unassigned"}
-                      </td>
-                      <td className="whitespace-nowrap px-3.5 py-3 text-right">
-                        <div className="flex flex-col items-end gap-1.5">
-                          <Button asChild size="sm" variant="default" className="h-7 px-3 text-xs">
-                            <Link href={`/app/leads/${lead.id}`}>Open Lead</Link>
-                          </Button>
-                          <LeadRowQuickActions
-                            leadId={lead.id}
-                            currentStatus={lead.status}
-                            contactPhone={lead.contact_phone}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-
-          {/* Mobile Responsive Cards */}
-          <div className="space-y-3 md:hidden">
-            {leads.map((lead) => (
-              <Card key={lead.id}>
-                <CardContent className="space-y-3 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
+        <div className="space-y-4">
+          {leads.map((lead) => (
+            <Card key={lead.id} className="transition-shadow hover:shadow-md">
+              <CardContent className="p-5">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  {/* Left: Caller Identity, Summary & Badges */}
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <Link
                         href={`/app/leads/${lead.id}`}
-                        className="font-semibold text-foreground hover:text-primary"
+                        className="text-lg font-bold text-foreground hover:text-primary hover:underline"
                       >
                         {lead.contact_name || formatPhoneDisplay(lead.contact_phone)}
                       </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {formatPhoneDisplay(lead.contact_phone)} ·{" "}
-                        {formatRelativeTime(lead.created_at)}
-                      </p>
+                      <LeadStatusBadge status={lead.status} />
+                      <ConsentStateBadge
+                        state={lead.consent_state}
+                        isSuppressed={lead.is_suppressed}
+                      />
                     </div>
-                    <LeadStatusBadge status={lead.status} />
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                      <span className="font-semibold text-foreground">
+                        {formatPhoneDisplay(lead.contact_phone)}
+                      </span>
+                      <span>Called {formatDateTime(lead.call_started_at || lead.created_at)}</span>
+                      <span>Active {formatRelativeTime(lead.updated_at)}</span>
+                      <span>
+                        Assigned:{" "}
+                        <strong className="text-foreground">
+                          {lead.assigned_user_name || "Unassigned"}
+                        </strong>
+                      </span>
+                    </div>
+
+                    {lead.summary && (
+                      <p className="text-[15px] text-foreground/90">{lead.summary}</p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <CallOutcomeBadge outcome={lead.call_outcome} />
+                      <ConversationStatusBadge status={lead.conversation_status} />
+                    </div>
                   </div>
 
-                  {lead.summary && (
-                    <p className="text-xs text-muted-foreground">{lead.summary}</p>
-                  )}
-
-                  <div className="flex flex-wrap gap-1.5">
-                    <CallOutcomeBadge outcome={lead.call_outcome} />
-                    <ConsentStateBadge
-                      state={lead.consent_state}
-                      isSuppressed={lead.is_suppressed}
-                    />
-                    <ConversationStatusBadge status={lead.conversation_status} />
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-border pt-2.5">
+                  {/* Right: Big, unmistakable Action Buttons */}
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border pt-3 lg:flex-col lg:items-end lg:border-t-0 lg:pt-0">
+                    <Button asChild size="default">
+                      <Link href={`/app/leads/${lead.id}`}>Open Lead &rarr;</Link>
+                    </Button>
                     <LeadRowQuickActions
                       leadId={lead.id}
                       currentStatus={lead.status}
                       contactPhone={lead.contact_phone}
                     />
-                    <Button asChild size="sm" className="h-7 text-xs">
-                      <Link href={`/app/leads/${lead.id}`}>Open Lead</Link>
-                    </Button>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       )}
     </div>
   );

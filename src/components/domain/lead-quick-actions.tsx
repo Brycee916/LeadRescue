@@ -35,11 +35,11 @@ export function LeadRowQuickActions({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
+    <div className="flex flex-wrap items-center gap-2">
+      <Button asChild variant="outline" size="sm">
         <a href={`tel:${contactPhone}`} aria-label={`Call ${contactPhone}`}>
-          <PhoneCall className="h-3.5 w-3.5" />
-          Call
+          <PhoneCall className="h-4 w-4" />
+          Call Back
         </a>
       </Button>
       {currentStatus === "new" && (
@@ -49,7 +49,6 @@ export function LeadRowQuickActions({
           size="sm"
           disabled={busy}
           onClick={() => updateStatus("contacted")}
-          className="h-7 px-2 text-xs"
         >
           Mark Contacted
         </Button>
@@ -61,7 +60,6 @@ export function LeadRowQuickActions({
           size="sm"
           disabled={busy}
           onClick={() => updateStatus("booked")}
-          className="h-7 px-2 text-xs"
         >
           Mark Booked
         </Button>

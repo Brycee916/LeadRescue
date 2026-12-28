@@ -52,17 +52,17 @@ export default async function CallActivityPage({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Call outcome filters">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Call outcome filters">
         {OUTCOME_FILTERS.map((f) => {
           const current = outcome === f.value;
           return (
             <Link
               key={f.value}
               href={`/app/calls?outcome=${f.value}`}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[40px] items-center rounded-full border-2 px-4 py-1.5 text-sm font-semibold transition-colors ${
                 current
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+                  : "border-border bg-card text-foreground hover:bg-accent"
               }`}
             >
               {f.label}
