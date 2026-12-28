@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, MessageSquarePlus } from "lucide-react";
+import { Check, MessageSquarePlus, ShieldOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/utils";
@@ -295,3 +295,109 @@ export function LeadInternalNoteForm({
     </div>
   );
 }
+
+export function LeadSuppressButton({
+  leadId,
+  isSuppressed,
+}: {
+  leadId: string;
+  isSuppressed: boolean;
+}) {
+  const router = useRouter();
+  const [confirming, setConfirming] = React.useState(false);
+  const [reason, setReason] = React.useState(
+    "Customer asked not to be texted (verbal or free-form request)"
+  );
+  const [submitting, setSubmitting] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  if (isSuppressed) {
+    return null;
+  }
+
+  async function handleConfirmSuppress() {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/leads/${leadId}/suppress`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reason.trim() || undefined }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setError(json.error?.message || "Unable to record opt-out suppression.");
+      } else {
+        setConfirming(false);
+        router.refresh();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (!confirming) {
+    return (
+      <div className="border-t border-border pt-3">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="w-full border-rose-200 text-rose-800 hover:bg-rose-50 hover:text-rose-900"
+          onClick={() => setConfirming(true)}
+        >
+          <ShieldOff className="h-3.5 w-3.5" />
+          Mark Opted Out (Do Not Text)
+        </Button>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          Use this immediately if the customer asked not to be texted by phone or in a plain-English
+          reply (FCC &amp; California opt-out rule).
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2.5 rounded-lg border border-rose-200 bg-rose-50/70 p-3 text-xs">
+      <p className="font-semibold text-rose-950">Confirm Do-Not-Text Suppression</p>
+      <p className="text-rose-900">
+        This permanently blocks automated and manual texts to this contact and revokes active SMS
+        consent.
+      </p>
+      <div className="space-y-1">
+        <Label htmlFor="manual-opt-out-reason" className="text-[11px] text-rose-950">
+          Audit Reason
+        </Label>
+        <Input
+          id="manual-opt-out-reason"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={240}
+          className="h-8 bg-white text-xs"
+        />
+      </div>
+      {error && <p className="font-medium text-rose-700">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="destructive"
+          disabled={submitting}
+          onClick={handleConfirmSuppress}
+        >
+          {submitting ? "Suppressing..." : "Confirm Opt-Out"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={submitting}
+          onClick={() => setConfirming(false)}
+        >
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+

@@ -12,6 +12,7 @@ import { ConversationThreadPanel } from "@/components/domain/conversation-thread
 import {
   LeadInternalNoteForm,
   LeadLifecycleControls,
+  LeadSuppressButton,
 } from "@/components/domain/lead-detail-controls";
 import { AppError } from "@/lib/errors";
 import { formatPhoneDisplay } from "@/lib/phone";
@@ -201,6 +202,8 @@ export default async function LeadDetailPage({
                   No affirmative consent record on file for this contact.
                 </p>
               )}
+
+              <LeadSuppressButton leadId={lead.id} isSuppressed={lead.is_suppressed} />
             </CardContent>
           </Card>
 

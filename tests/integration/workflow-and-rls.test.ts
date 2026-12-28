@@ -8,7 +8,7 @@ import {
 } from "@/modules/conversations/service";
 import { createIsolatedTestPg, withServiceRole, withUserRls } from "@/modules/db/pglite";
 import { DEMO_IDS } from "@/modules/db/seed";
-import { updateLeadFields } from "@/modules/leads/service";
+import { suppressLeadContact, updateLeadFields } from "@/modules/leads/service";
 
 describe("End-to-end call, consent, STOP suppression, idempotency & metrics integration", () => {
   it("enforces answered vs missed lead rules, consent gate, idempotency, STOP opt-out, and manual booking", async () => {
@@ -180,6 +180,62 @@ describe("End-to-end call, consent, STOP suppression, idempotency & metrics inte
     const afterBook = await getDashboardSummary(ownerId, bizId, 30, pg);
     expect(afterBook.bookedJobs).toBe(1);
     expect(afterBook.confirmedBookedValueCents).toBe(32500);
+
+    // 7. Manual Do-Not-Text suppression (FCC any-reasonable-means / California opt-out)
+    const manualCall = await processInboundCallOutcome(
+      {
+        businessId: bizId,
+        provider: "mock",
+        providerCallSid: "CA_manual_optout_1",
+        fromNumber: "(503) 555-0188",
+        callerName: "Verbal OptOut Caller",
+        rawCallStatus: "no_answer",
+        consentChoice: "granted_service_followup",
+      },
+      pg
+    );
+    expect(manualCall.leadId).toBeTruthy();
+    expect(manualCall.conversationId).toBeTruthy();
+    expect(manualCall.smsSent).toBe(true);
+
+    const supRes = await suppressLeadContact(
+      {
+        userId: ownerId,
+        businessId: bizId,
+        leadId: manualCall.leadId!,
+        reason: "Customer asked by phone not to receive texts",
+      },
+      pg
+    );
+    expect(supRes.suppressed).toBe(true);
+
+    // Subsequent manual reply must be rejected by server-side suppression gate
+    await expect(
+      sendManualConversationMessage(
+        {
+          userId: ownerId,
+          businessId: bizId,
+          conversationId: manualCall.conversationId!,
+          body: "Should be blocked after manual opt-out",
+        },
+        pg
+      )
+    ).rejects.toThrow(/suppressed|opted out/i);
+
+    // Subsequent missed call from the same suppressed contact must NOT send automated SMS
+    const repeatCall = await processInboundCallOutcome(
+      {
+        businessId: bizId,
+        provider: "mock",
+        providerCallSid: "CA_manual_optout_2",
+        fromNumber: "(503) 555-0188",
+        rawCallStatus: "no_answer",
+        consentChoice: "granted_service_followup",
+      },
+      pg
+    );
+    expect(repeatCall.smsSent).toBe(false);
+    expect(repeatCall.smsBlockedReason).toMatch(/opted out|suppressed/i);
 
     await pg.close();
   });

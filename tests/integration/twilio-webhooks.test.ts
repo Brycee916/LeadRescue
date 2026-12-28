@@ -127,6 +127,7 @@ describe("Dormant Twilio webhooks, signature verification & idempotency fixtures
     expect(consentRes.status).toBe(200);
     const dialXml = await consentRes.text();
     expect(dialXml).toContain("<Dial");
+    expect(dialXml).toContain('record="do-not-record"');
     expect(dialXml).toContain("+15035550100"); // Decrypted destination phone
 
     // Step 3: /dial-status with no-answer creates 1 lead & 1 simulated message (and ignores duplicate replay!)

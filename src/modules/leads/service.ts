@@ -461,3 +461,86 @@ export async function addInternalLeadNote(
     pgOverride
   );
 }
+
+/**
+ * Permanently suppresses a lead's contact from all automated and manual outbound SMS
+ * and revokes active consent records. Supports FCC 47 CFR § 64.1200 "any reasonable means"
+ * revocation (verbal or free-form customer requests) and California consumer opt-out rights.
+ */
+export async function suppressLeadContact(
+  params: {
+    userId: string;
+    businessId: string;
+    leadId: string;
+    reason?: string;
+  },
+  pgOverride?: PGlite
+): Promise<{ suppressed: true; contactId: string; suppressedAt: string }> {
+  const cleanReason =
+    params.reason?.trim().slice(0, 240) ||
+    "Manual opt-out recorded by staff (verbal or free-form request)";
+
+  return withUserRls(
+    params.userId,
+    async (tx) => {
+      const leadRes = await tx.query<{ id: string; contact_id: string }>(
+        `SELECT id, contact_id FROM public.leads WHERE id = $1 AND business_id = $2 LIMIT 1;`,
+        [params.leadId, params.businessId]
+      );
+      const lead = leadRes.rows[0];
+      if (!lead) {
+        throw new AppError("Lead not found.", 404, "LEAD_NOT_FOUND");
+      }
+
+      const nowIso = new Date().toISOString();
+
+      await tx.query(
+        `UPDATE public.contacts
+         SET is_suppressed = true,
+             suppression_reason = $1,
+             suppressed_at = COALESCE(suppressed_at, $2),
+             updated_at = $2
+         WHERE id = $3 AND business_id = $4;`,
+        [cleanReason, nowIso, lead.contact_id, params.businessId]
+      );
+
+      await tx.query(
+        `UPDATE public.consent_records
+         SET consent_state = 'revoked',
+             revoked_at = COALESCE(revoked_at, $1)
+         WHERE business_id = $2
+           AND contact_id = $3
+           AND consent_state = 'granted_service_followup';`,
+        [nowIso, params.businessId, lead.contact_id]
+      );
+
+      await tx.query(
+        `UPDATE public.conversations
+         SET status = 'closed', updated_at = $1
+         WHERE business_id = $2 AND contact_id = $3 AND status <> 'closed';`,
+        [nowIso, params.businessId, lead.contact_id]
+      );
+
+      await tx.query(`UPDATE public.leads SET updated_at = $1 WHERE id = $2;`, [
+        nowIso,
+        lead.id,
+      ]);
+
+      await tx.query(
+        `INSERT INTO public.activity_events (business_id, actor_user_id, entity_type, entity_id, event_type, summary, created_at)
+         VALUES ($1, $2, 'lead', $3, 'sms.opt_out_manual', $4, $5);`,
+        [
+          params.businessId,
+          params.userId,
+          lead.id,
+          `Contact manually marked Opted Out (Do Not Text): ${cleanReason}`,
+          nowIso,
+        ]
+      );
+
+      return { suppressed: true, contactId: lead.contact_id, suppressedAt: nowIso };
+    },
+    pgOverride
+  );
+}
+

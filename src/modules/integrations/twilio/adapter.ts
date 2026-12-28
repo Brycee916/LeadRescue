@@ -78,7 +78,7 @@ export function buildDialDestinationTwiml(params: {
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<Response>`,
-    `  <Dial timeout="${Number(params.ringTimeoutSeconds) || 20}" callerId="${escapeXml(params.callerIdE164)}" action="${escapeXml(params.dialStatusCallbackUrl)}" method="POST">${escapeXml(params.destinationE164)}</Dial>`,
+    `  <Dial record="do-not-record" timeout="${Number(params.ringTimeoutSeconds) || 20}" callerId="${escapeXml(params.callerIdE164)}" action="${escapeXml(params.dialStatusCallbackUrl)}" method="POST">${escapeXml(params.destinationE164)}</Dial>`,
     `</Response>`,
   ].join("\n");
 }

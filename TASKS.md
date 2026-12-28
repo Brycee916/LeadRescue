@@ -35,6 +35,7 @@
 
 ## Checkpoint 7: Mobile, Compliance & Operational Hardening
 - [x] Eliminate mobile (`390×844`) horizontal overflow across AppShell header, Notifications popover, Overview cards, Conversations, Lead Detail, and add responsive mobile cards on Call History (`/app/calls`).
-- [x] Add FCC TCPA standardized opt-out keywords (`REVOKE`, `OPTOUT`, `OPT OUT`) and DST-safe business-timezone daily SMS cap calculation.
+- [x] Add FCC TCPA standardized opt-out keywords (`REVOKE`, `OPTOUT`, `OPT OUT`), manual Do-Not-Text suppression (`POST /api/leads/[leadId]/suppress`) for verbal/free-form revocations, explicit `record="do-not-record"` in Twilio `<Dial>` TwiML (California CIPA §§ 632/632.7), and DST-safe business-timezone daily SMS cap calculation.
+- [x] Align `/privacy`, `/messaging-policy`, and `/terms` starter drafts with Federal (TCPA, FCC 47 CFR § 64.1200, CTIA A2P 10DLC) and California (CalOPPA, CCPA/CPRA, CIPA, Bus. & Prof. Code § 17538.41, ARL) requirements.
 - [x] Add operational health probe (`GET /api/health`), custom branded `not-found.tsx`, collision-safe signup tracking number allocation, and self-service password change (`POST /api/auth/change-password`).
 
