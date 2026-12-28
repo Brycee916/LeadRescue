@@ -9,12 +9,26 @@ export interface QueryResult<TRow = Record<string, unknown>> {
 }
 
 export interface SqlExecutor {
-  query<TRow = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<QueryResult<TRow>>;
+  query<TRow = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[]
+  ): Promise<QueryResult<TRow>>;
   exec(sql: string): Promise<unknown>;
 }
 
 declare global {
   var __leadRescuePgPromise: Promise<PGlite> | undefined;
+  var __leadRescuePgMutex: Promise<unknown> | undefined;
+}
+
+function enqueueOnMutex<T>(task: () => Promise<T>): Promise<T> {
+  const prev = globalThis.__leadRescuePgMutex ?? Promise.resolve();
+  const next = prev.then(task, task);
+  globalThis.__leadRescuePgMutex = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
 }
 
 function resolveDataDir(): string {
@@ -77,20 +91,23 @@ export async function createIsolatedTestPg(options?: { seedDemo?: boolean }): Pr
 }
 
 /**
- * Executes queries inside a transaction scoped to `ROLE authenticated` and `auth.uid() = userId`,
- * enforcing PostgreSQL Row Level Security policies identically to hosted Supabase.
+ * Executes queries inside a serialized transaction scoped to `ROLE authenticated` and
+ * `auth.uid() = userId`, enforcing PostgreSQL Row Level Security policies identically to Supabase.
  */
 export async function withUserRls<T>(
   userId: string,
   fn: (tx: SqlExecutor) => Promise<T>,
   pgOverride?: PGlite
 ): Promise<T> {
-  const pg = pgOverride ?? (await getPg());
-  return pg.transaction(async (tx) => {
-    await tx.exec("SET LOCAL ROLE authenticated;");
-    await tx.query("SELECT set_config('request.jwt.claim.sub', $1, true);", [userId]);
-    return fn(tx as unknown as SqlExecutor);
-  });
+  const runTx = async () => {
+    const pg = pgOverride ?? (await getPg());
+    return pg.transaction(async (tx) => {
+      await tx.query("SET LOCAL ROLE authenticated;");
+      await tx.query("SELECT set_config('request.jwt.claim.sub', $1, true);", [userId]);
+      return fn(tx as unknown as SqlExecutor);
+    });
+  };
+  return pgOverride ? runTx() : enqueueOnMutex(runTx);
 }
 
 /**
@@ -101,9 +118,12 @@ export async function withServiceRole<T>(
   fn: (tx: SqlExecutor) => Promise<T>,
   pgOverride?: PGlite
 ): Promise<T> {
-  const pg = pgOverride ?? (await getPg());
-  return pg.transaction(async (tx) => {
-    await tx.exec("SET LOCAL ROLE service_role;");
-    return fn(tx as unknown as SqlExecutor);
-  });
+  const runTx = async () => {
+    const pg = pgOverride ?? (await getPg());
+    return pg.transaction(async (tx) => {
+      await tx.query("SET LOCAL ROLE service_role;");
+      return fn(tx as unknown as SqlExecutor);
+    });
+  };
+  return pgOverride ? runTx() : enqueueOnMutex(runTx);
 }

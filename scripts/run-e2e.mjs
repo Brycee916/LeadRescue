@@ -1,4 +1,5 @@
 import { spawn, execSync } from "node:child_process";
+import fs from "node:fs";
 
 const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;
@@ -18,11 +19,13 @@ async function waitForServer(url, timeoutMs = 45000) {
 }
 
 async function main() {
+  fs.mkdirSync(".data", { recursive: true });
+  const outFd = fs.openSync(".data/e2e-server.log", "w");
   const server = spawn(
     process.execPath,
     ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)],
     {
-      stdio: "ignore",
+      stdio: ["ignore", outFd, outFd],
       windowsHide: true,
       env: { ...process.env },
     }
