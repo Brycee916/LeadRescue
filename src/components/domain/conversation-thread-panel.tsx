@@ -36,10 +36,15 @@ export function ConversationThreadPanel({
   messages,
 }: ConversationThreadPanelProps) {
   const router = useRouter();
+  const [localMessages, setLocalMessages] = React.useState<ConversationMessageView[]>(messages);
   const [draft, setDraft] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [simReplyOpen, setSimReplyOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    setLocalMessages(messages);
+  }, [messages]);
 
   const isBusy = sending;
   const canSend =
@@ -62,6 +67,12 @@ export function ConversationThreadPanel({
       if (!res.ok || !json.ok) {
         setError(json.error?.message || "Message blocked by server consent gate.");
       } else {
+        if (json.data?.message) {
+          setLocalMessages((prev) => [
+            ...prev,
+            { ...json.data.message, sender_name: "You" },
+          ]);
+        }
         setDraft("");
         router.refresh();
       }
@@ -136,7 +147,7 @@ export function ConversationThreadPanel({
 
       {/* Chronological Message Bubbles */}
       <div className="max-h-[420px] min-h-[220px] flex-1 space-y-3 overflow-y-auto p-4">
-        {messages.length === 0 ? (
+        {localMessages.length === 0 ? (
           <div className="flex h-40 flex-col items-center justify-center text-center text-xs text-muted-foreground">
             <p className="font-medium text-foreground">No SMS messages recorded</p>
             <p className="mt-1 max-w-xs">
@@ -146,7 +157,7 @@ export function ConversationThreadPanel({
             </p>
           </div>
         ) : (
-          messages.map((msg) => {
+          localMessages.map((msg) => {
             const isOutbound = msg.direction === "outbound";
             return (
               <div

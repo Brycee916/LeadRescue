@@ -186,20 +186,20 @@ export default async function LeadsInboxPage({
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3">Caller</th>
-                    <th className="px-4 py-3">Time of Call</th>
-                    <th className="px-4 py-3">Outcome</th>
-                    <th className="px-4 py-3">SMS Consent</th>
-                    <th className="px-4 py-3">Message State</th>
-                    <th className="px-4 py-3">Lead Status</th>
-                    <th className="px-4 py-3">Assigned</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-3.5 py-3">Caller</th>
+                    <th className="px-3 py-3">Time</th>
+                    <th className="px-3 py-3">Outcome</th>
+                    <th className="px-3 py-3">SMS Consent</th>
+                    <th className="px-3 py-3">Thread</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-3 py-3">Assigned</th>
+                    <th className="px-3.5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {leads.map((lead) => (
                     <tr key={lead.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3.5">
+                      <td className="px-3.5 py-3">
                         <Link
                           href={`/app/leads/${lead.id}`}
                           className="font-semibold text-foreground hover:text-primary hover:underline"
@@ -210,43 +210,43 @@ export default async function LeadsInboxPage({
                           {formatPhoneDisplay(lead.contact_phone)}
                         </p>
                         {lead.summary && (
-                          <p className="mt-0.5 max-w-xs truncate text-xs text-muted-foreground">
+                          <p className="mt-0.5 max-w-[200px] truncate text-xs text-muted-foreground">
                             {lead.summary}
                           </p>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
                         <div>{formatDateTime(lead.call_started_at || lead.created_at)}</div>
                         <div>Active {formatRelativeTime(lead.updated_at)}</div>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="whitespace-nowrap px-3 py-3">
                         <CallOutcomeBadge outcome={lead.call_outcome} />
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-3 py-3">
                         <ConsentStateBadge
                           state={lead.consent_state}
                           isSuppressed={lead.is_suppressed}
                         />
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-3 py-3">
                         <ConversationStatusBadge status={lead.conversation_status} />
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="whitespace-nowrap px-3 py-3">
                         <LeadStatusBadge status={lead.status} />
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                      <td className="px-3 py-3 text-xs text-muted-foreground">
                         {lead.assigned_user_name || "Unassigned"}
                       </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="whitespace-nowrap px-3.5 py-3 text-right">
+                        <div className="flex flex-col items-end gap-1.5">
+                          <Button asChild size="sm" variant="default" className="h-7 px-3 text-xs">
+                            <Link href={`/app/leads/${lead.id}`}>Open Lead</Link>
+                          </Button>
                           <LeadRowQuickActions
                             leadId={lead.id}
                             currentStatus={lead.status}
                             contactPhone={lead.contact_phone}
                           />
-                          <Button asChild size="sm" variant="default" className="h-7 px-2.5 text-xs">
-                            <Link href={`/app/leads/${lead.id}`}>Open</Link>
-                          </Button>
                         </div>
                       </td>
                     </tr>

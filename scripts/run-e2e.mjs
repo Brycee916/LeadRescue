@@ -19,6 +19,7 @@ async function waitForServer(url, timeoutMs = 45000) {
 }
 
 async function main() {
+  fs.rmSync(".data/pglite-e2e", { recursive: true, force: true });
   fs.mkdirSync(".data", { recursive: true });
   const outFd = fs.openSync(".data/e2e-server.log", "w");
   const server = spawn(

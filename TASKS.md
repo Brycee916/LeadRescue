@@ -30,5 +30,5 @@
 - [x] Write human-operated setup guide `docs/TWILIO_LIVE_PILOT_SETUP.md`.
 
 ## Checkpoint 6: Final Review & Build Report
-- [ ] Complete Playwright E2E suite, production `next build`, secret scan, and live browser inspection.
-- [ ] Produce comprehensive `BUILD_REPORT.md`.
+- [x] Complete Playwright E2E suite, production `next build`, secret scan, and live browser screenshot inspection.
+- [x] Produce comprehensive `BUILD_REPORT.md`.

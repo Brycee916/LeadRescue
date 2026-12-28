@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Check, MessageSquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
-import type { LeadStatus } from "@/types/domain";
+import { formatDateTime } from "@/lib/utils";
+import type { LeadNoteRecord, LeadStatus } from "@/types/domain";
 
 interface TeamMemberOption {
   user_id: string;
@@ -214,10 +215,21 @@ export function LeadLifecycleControls({
   );
 }
 
-export function LeadInternalNoteForm({ leadId }: { leadId: string }) {
+export function LeadInternalNoteForm({
+  leadId,
+  initialNotes = [],
+}: {
+  leadId: string;
+  initialNotes?: Array<LeadNoteRecord & { author_name: string | null }>;
+}) {
   const router = useRouter();
+  const [notes, setNotes] = React.useState(initialNotes);
   const [body, setBody] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+
+  React.useEffect(() => {
+    setNotes(initialNotes);
+  }, [initialNotes]);
 
   const busy = submitting;
 
@@ -232,6 +244,13 @@ export function LeadInternalNoteForm({ leadId }: { leadId: string }) {
         body: JSON.stringify({ body }),
       });
       if (res.ok) {
+        const json = await res.json();
+        if (json.data?.note) {
+          setNotes((prev) => [
+            { ...json.data.note, author_name: "You" },
+            ...prev,
+          ]);
+        }
         setBody("");
         router.refresh();
       }
@@ -241,24 +260,38 @@ export function LeadInternalNoteForm({ leadId }: { leadId: string }) {
   }
 
   return (
-    <form onSubmit={handleAddNote} className="space-y-2">
-      <Label htmlFor="new-lead-note" className="text-xs text-muted-foreground">
-        Add internal staff note (gate code, parts needed, callback notes)
-      </Label>
-      <Textarea
-        id="new-lead-note"
-        value={body}
-        disabled={busy}
-        onChange={(e) => setBody(e.target.value)}
-        placeholder="Visible only to your business team..."
-        rows={2}
-      />
-      <div className="flex justify-end">
-        <Button type="submit" size="sm" variant="secondary" disabled={busy || !body.trim()}>
-          <MessageSquarePlus className="h-3.5 w-3.5" />
-          {busy ? "Adding..." : "Add Internal Note"}
-        </Button>
-      </div>
-    </form>
+    <div className="space-y-4">
+      <form onSubmit={handleAddNote} className="space-y-2">
+        <Label htmlFor="new-lead-note" className="text-xs text-muted-foreground">
+          Add internal staff note (gate code, parts needed, callback notes)
+        </Label>
+        <Textarea
+          id="new-lead-note"
+          value={body}
+          disabled={busy}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="Visible only to your business team..."
+          rows={2}
+        />
+        <div className="flex justify-end">
+          <Button type="submit" size="sm" variant="secondary" disabled={busy || !body.trim()}>
+            <MessageSquarePlus className="h-3.5 w-3.5" />
+            {busy ? "Adding..." : "Add Internal Note"}
+          </Button>
+        </div>
+      </form>
+      {notes.length > 0 && (
+        <div className="divide-y divide-border border-t border-border pt-3">
+          {notes.map((n) => (
+            <div key={n.id} className="py-2.5 text-sm first:pt-0 last:pb-0">
+              <p className="text-foreground">{n.body}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {n.author_name || "Team Member"} · {formatDateTime(n.created_at)}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

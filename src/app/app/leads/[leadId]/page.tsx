@@ -125,19 +125,7 @@ export default async function LeadDetailPage({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <LeadInternalNoteForm leadId={lead.id} />
-              {notes.length > 0 && (
-                <div className="divide-y divide-border border-t border-border pt-3">
-                  {notes.map((n) => (
-                    <div key={n.id} className="py-2.5 text-sm first:pt-0 last:pb-0">
-                      <p className="text-foreground">{n.body}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {n.author_name || "Team Member"} · {formatDateTime(n.created_at)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <LeadInternalNoteForm leadId={lead.id} initialNotes={notes} />
             </CardContent>
           </Card>
         </div>

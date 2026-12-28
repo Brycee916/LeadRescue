@@ -52,7 +52,7 @@ export function ConsentStateBadge({
     case "denied":
       return <Badge variant="danger">Consent denied</Badge>;
     case "not_requested":
-      return <Badge variant="warning">No consent (manual call)</Badge>;
+      return <Badge variant="warning">No consent</Badge>;
     default:
       return <Badge variant="secondary">No consent on file</Badge>;
   }
