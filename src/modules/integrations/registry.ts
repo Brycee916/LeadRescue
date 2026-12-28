@@ -2,12 +2,9 @@ import { getRuntimeSafetyConfig } from "@/lib/env";
 import type { BusinessMode } from "@/types/domain";
 import { mockCommunicationsProvider } from "./mock-provider";
 import type { CommunicationsProvider } from "./provider";
+import { TwilioCommunicationsProvider } from "./twilio/adapter";
 
-let registeredLiveProvider: CommunicationsProvider | null = null;
-
-export function registerLiveCommunicationsProvider(provider: CommunicationsProvider): void {
-  registeredLiveProvider = provider;
-}
+const dormantTwilioProvider = new TwilioCommunicationsProvider();
 
 /**
  * Resolves the communications provider for a given business mode.
@@ -22,10 +19,9 @@ export function resolveCommunicationsProvider(businessMode: BusinessMode): Commu
   if (
     runtime.communicationsProvider === "twilio" &&
     runtime.liveSmsEnabled &&
-    !runtime.globalSmsKillSwitch &&
-    registeredLiveProvider
+    !runtime.globalSmsKillSwitch
   ) {
-    return registeredLiveProvider;
+    return dormantTwilioProvider;
   }
 
   return mockCommunicationsProvider;

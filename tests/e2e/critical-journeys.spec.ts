@@ -1,0 +1,182 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
+  test("1. Landing page, onboarding sign-up, empty state, consent gate, two-way SMS, STOP suppression, booking & dashboard metrics", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (err) => consoleErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        consoleErrors.push(msg.text());
+      }
+    });
+
+    // 1. Public landing page & legal draft banner check
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: /Missed a call\? Don't lose the job\./i })
+    ).toBeVisible();
+
+    await page.goto("/messaging-policy");
+    await expect(page.getByText(/NOT ATTORNEY-APPROVED/i)).toBeVisible();
+
+    // 2. Sign up a brand-new plumbing business to verify clean empty state + full onboarding
+    const uniqueEmail = `e2e_${Date.now()}@riveraplumbing.example`;
+    await page.goto("/signup");
+    await page.getByLabel("Your Full Name").fill("Alex Rivera");
+    await page.getByLabel("Owner Email").fill(uniqueEmail);
+    await page.getByLabel(/Password/i).fill("PlumberSafe2026!");
+    await page.getByLabel("Plumbing Business Name").fill("Rivera Plumbing E2E");
+    await page.getByLabel(/Service Area/i).fill("Tacoma Metro");
+    await page.getByRole("button", { name: "Create Plumbing Workspace" }).click();
+
+    await page.waitForURL("**/app");
+    await expect(
+      page.getByText(/Demo mode — no real calls or texts are sent\./i)
+    ).toBeVisible();
+
+    // Verify zeroed initial metrics (no fake metrics in a fresh account)
+    await expect(page.getByTestId("metric-incoming-calls")).toHaveText("0");
+    await expect(page.getByTestId("metric-missed-calls")).toHaveText("0");
+    await expect(page.getByTestId("metric-texts-sent")).toHaveText("0");
+    await expect(page.getByTestId("metric-booked-jobs")).toHaveText("0");
+
+    // 3. Simulate a missed call WITHOUT consent -> lead created, ZERO text sent
+    await page.getByRole("button", { name: "Simulate Call / SMS" }).click();
+    await page.getByLabel("Caller Phone Number").fill("(503) 555-0191");
+    await page.getByLabel(/Caller Display Name/i).fill("NoConsent Caller");
+    await page.getByLabel("Call Forwarding Outcome").selectOption("no_answer");
+    await page
+      .getByLabel("Caller IVR Text-Follow-Up Consent")
+      .selectOption("not_requested");
+    await page.getByRole("button", { name: "Run Call Simulation" }).click();
+
+    await expect(page.getByText(/No SMS sent:/i)).toBeVisible();
+    await page.getByRole("button", { name: /Inspect Created Lead/i }).click();
+
+    await page.waitForURL("**/app/leads/**");
+    await expect(page.getByText("No Text Consent — Call Back Manually")).toBeVisible();
+    await expect(page.getByLabel("Reply message composer")).toBeDisabled();
+
+    // 4. Simulate an ANSWERED call -> increments incoming calls, does NOT create a missed-call lead
+    await page.getByRole("button", { name: "Simulate Call / SMS" }).click();
+    await page.getByLabel("Caller Phone Number").fill("(503) 555-0192");
+    await page.getByLabel(/Caller Display Name/i).fill("Answered Direct Caller");
+    await page.getByLabel("Call Forwarding Outcome").selectOption("answered");
+    await page.getByRole("button", { name: "Run Call Simulation" }).click();
+    await expect(page.getByText(/No missed-call lead created\./i)).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+
+    // 5. Simulate a missed call WITH affirmative consent -> simulated follow-up SMS appears
+    await page.getByRole("button", { name: "Simulate Call / SMS" }).click();
+    await page.getByLabel("Caller Phone Number").fill("(503) 555-0193");
+    await page.getByLabel(/Caller Display Name/i).fill("Consented Burst Pipe");
+    await page.getByLabel("Call Forwarding Outcome").selectOption("no_answer");
+    await page
+      .getByLabel("Caller IVR Text-Follow-Up Consent")
+      .selectOption("granted_service_followup");
+    await page.getByRole("button", { name: "Run Call Simulation" }).click();
+
+    await expect(
+      page.getByText(/Simulated follow-up SMS sent \(valid consent confirmed\)\./i)
+    ).toBeVisible();
+    await page.getByRole("button", { name: /Inspect Created Lead/i }).click();
+
+    // Verify automated text bubble + consent evidence panel
+    await expect(
+      page.getByText(/Hi, this is Rivera Plumbing E2E\. We missed your call\./i)
+    ).toBeVisible();
+    await expect(page.getByText("SIMULATED_DTMF_1")).toBeVisible();
+
+    // 6. Simulate customer SMS reply on this lead
+    await page.getByRole("button", { name: "Simulate Customer SMS" }).click();
+    await page
+      .getByLabel("Inbound SMS Body")
+      .fill("Kitchen shutoff valve is spraying water, need help ASAP!");
+    await page
+      .getByRole("button", { name: "Simulate Inbound Customer SMS" })
+      .click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+
+    await expect(
+      page.getByText("Kitchen shutoff valve is spraying water, need help ASAP!")
+    ).toBeVisible();
+
+    // Send manual staff reply & add internal note
+    await page
+      .getByLabel("Reply message composer")
+      .fill("Technician is 20 minutes away.");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByText("Technician is 20 minutes away.")).toBeVisible();
+
+    await page
+      .getByLabel(/Add internal staff note/i)
+      .fill("Shutoff valve 1/2-inch compression");
+    await page.getByRole("button", { name: "Add Internal Note" }).click();
+    await expect(page.getByText("Shutoff valve 1/2-inch compression")).toBeVisible();
+
+    // 7. Mark Contacted -> Confirm Booked Job
+    await page.getByRole("button", { name: "Mark Contacted" }).click();
+    await expect(page.getByText(/Marked as contacted/i)).toBeVisible();
+
+    await page.getByRole("button", { name: "Confirm Booked Job" }).click();
+    await expect(page.getByText(/Marked as booked/i)).toBeVisible();
+
+    // Test STOP suppression in browser
+    await page.getByRole("button", { name: "Simulate Customer SMS" }).click();
+    await page.getByRole("button", { name: "Test STOP" }).click();
+    await page
+      .getByRole("button", { name: "Simulate Inbound Customer SMS" })
+      .click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+
+    await expect(
+      page.getByText("Recipient Opted Out — Outbound Messaging Disabled")
+    ).toBeVisible();
+    await expect(page.getByLabel("Reply message composer")).toBeDisabled();
+
+    // 8. Verify deterministic Overview dashboard counters updated accurately
+    await page.getByRole("link", { name: "Overview" }).click();
+    await page.waitForURL("**/app");
+    await expect(page.getByTestId("metric-incoming-calls")).toHaveText("3");
+    await expect(page.getByTestId("metric-missed-calls")).toHaveText("2");
+    await expect(page.getByTestId("metric-texts-sent")).toHaveText("2"); // 1 auto + 1 manual
+    await expect(page.getByTestId("metric-customer-replies")).toHaveText("1"); // STOP excluded
+    await expect(page.getByTestId("metric-booked-jobs")).toHaveText("1");
+
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("2. Mobile responsive layout, disabled live controls & member role settings restrictions", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    // Enter Demo Workspace as Staff Member (Sarah Chen)
+    await page.goto("/demo");
+    await page.getByRole("button", { name: "Enter Demo as Staff Member" }).click();
+    await page.waitForURL("**/app");
+
+    // Open mobile drawer menu and navigate to Settings
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await page
+      .getByRole("dialog", { name: "Mobile navigation" })
+      .getByRole("link", { name: "Settings" })
+      .click();
+
+    await page.waitForURL("**/app/settings");
+    await expect(
+      page.getByText(/You are signed in with the member role/i)
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Save Business Profile" })
+    ).toBeDisabled();
+
+    // Inspect Phone Setup tab -> verify live SMS button is disabled
+    await page.getByRole("tab", { name: "Phone Setup" }).click();
+    await expect(
+      page.getByRole("button", { name: /Enable Live SMS \(Not Configured\)/i })
+    ).toBeDisabled();
+  });
+});
