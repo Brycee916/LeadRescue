@@ -1,0 +1,233 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Send, ShieldAlert, Lock, FlaskConical, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { DemoSimulatorModal } from "@/components/domain/demo-simulator-modal";
+import { formatDateTime } from "@/lib/utils";
+import type { BusinessMode, ConsentState, MessageRecord } from "@/types/domain";
+
+interface ConversationMessageView extends MessageRecord {
+  sender_name?: string | null;
+}
+
+interface ConversationThreadPanelProps {
+  conversationId: string | null;
+  contactPhone: string;
+  contactName: string | null;
+  consentState: ConsentState;
+  isSuppressed: boolean;
+  suppressionReason: string | null;
+  businessMode: BusinessMode;
+  messages: ConversationMessageView[];
+}
+
+export function ConversationThreadPanel({
+  conversationId,
+  contactPhone,
+  contactName,
+  consentState,
+  isSuppressed,
+  suppressionReason,
+  businessMode,
+  messages,
+}: ConversationThreadPanelProps) {
+  const router = useRouter();
+  const [draft, setDraft] = React.useState("");
+  const [sending, setSending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [simReplyOpen, setSimReplyOpen] = React.useState(false);
+
+  const canSend =
+    Boolean(conversationId) &&
+    !isSuppressed &&
+    consentState === "granted_service_followup";
+
+  async function handleSend(e: React.FormEvent) {
+    e.preventDefault();
+    if (!conversationId || !draft.trim()) return;
+    setSending(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/conversations/${conversationId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: draft }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setError(json.error?.message || "Message blocked by server consent gate.");
+      } else {
+        setDraft("");
+        router.refresh();
+      }
+    } catch {
+      setError("Network error while sending message.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col rounded-lg border border-border bg-card">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <div>
+          <h3 className="text-sm font-semibold">
+            SMS Conversation {contactName ? `· ${contactName}` : ""}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {businessMode === "demo"
+              ? "Simulated thread (MockCommunicationsProvider — no real texts sent)"
+              : "Live provider SMS thread"}
+          </p>
+        </div>
+        {businessMode === "demo" && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSimReplyOpen(true)}
+            className="h-7 text-xs"
+          >
+            <FlaskConical className="h-3.5 w-3.5 text-amber-600" />
+            Simulate Customer SMS
+          </Button>
+        )}
+      </div>
+
+      {/* Suppression / Consent Warning Banners */}
+      {isSuppressed && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 border-b border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900"
+        >
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
+          <div>
+            <p className="font-semibold">Recipient Opted Out — Outbound Messaging Disabled</p>
+            <p className="mt-0.5">
+              {suppressionReason || "STOP keyword received."} Server-side suppression permanently
+              blocks automated and manual texts to this number.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!isSuppressed && consentState !== "granted_service_followup" && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+        >
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <div>
+            <p className="font-semibold">No Text Consent — Call Back Manually</p>
+            <p className="mt-0.5">
+              Caller consent state is{" "}
+              <code className="rounded bg-amber-100 px-1">{consentState}</code>. Outbound SMS is
+              locked; use the phone callback button to reach this customer.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Chronological Message Bubbles */}
+      <div className="max-h-[420px] min-h-[220px] flex-1 space-y-3 overflow-y-auto p-4">
+        {messages.length === 0 ? (
+          <div className="flex h-40 flex-col items-center justify-center text-center text-xs text-muted-foreground">
+            <p className="font-medium text-foreground">No SMS messages recorded</p>
+            <p className="mt-1 max-w-xs">
+              {consentState === "granted_service_followup"
+                ? "No messages in this thread yet."
+                : "No text was sent because affirmative service-follow-up consent was not captured."}
+            </p>
+          </div>
+        ) : (
+          messages.map((msg) => {
+            const isOutbound = msg.direction === "outbound";
+            return (
+              <div
+                key={msg.id}
+                className={`flex flex-col ${isOutbound ? "items-end" : "items-start"}`}
+              >
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm ${
+                    isOutbound
+                      ? "rounded-br-sm bg-primary text-primary-foreground"
+                      : "rounded-bl-sm border border-border bg-muted/60 text-foreground"
+                  }`}
+                >
+                  <p className="whitespace-pre-wrap leading-relaxed">{msg.body}</p>
+                </div>
+                <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span>
+                    {isOutbound
+                      ? msg.sender_name
+                        ? `Sent by ${msg.sender_name}`
+                        : "Automated follow-up"
+                      : contactName || "Customer"}
+                  </span>
+                  <span>·</span>
+                  <span>{formatDateTime(msg.created_at)}</span>
+                  <span>·</span>
+                  <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                    {msg.delivery_status}
+                  </Badge>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Composer */}
+      <form onSubmit={handleSend} className="border-t border-border bg-muted/20 p-3">
+        {error && (
+          <div
+            role="alert"
+            className="mb-2 flex items-center gap-2 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
+            <span>{error}</span>
+          </div>
+        )}
+        <div className="flex gap-2">
+          <Textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            disabled={!canSend || sending}
+            rows={2}
+            aria-label="Reply message composer"
+            placeholder={
+              canSend
+                ? "Write a direct service reply to this customer..."
+                : isSuppressed
+                  ? "Messaging disabled — contact opted out via STOP."
+                  : "Messaging disabled — no valid SMS consent on file."
+            }
+            className="min-h-[60px] resize-none bg-card"
+          />
+          <Button
+            type="submit"
+            disabled={!canSend || sending || !draft.trim()}
+            className="h-auto self-end px-4 py-2.5"
+          >
+            <Send className="h-4 w-4" />
+            {sending ? "Sending..." : "Send"}
+          </Button>
+        </div>
+      </form>
+
+      {businessMode === "demo" && (
+        <DemoSimulatorModal
+          open={simReplyOpen}
+          onClose={() => setSimReplyOpen(false)}
+          defaultReplyPhone={contactPhone}
+          initialTab="reply"
+        />
+      )}
+    </div>
+  );
+}
