@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import crypto from "crypto";
 import { z } from "zod";
 import { AppError, createRequestId, handleApiError, jsonSuccess } from "@/lib/errors";
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
       fromNumber: body.fromNumber,
       body: body.body,
     });
+    revalidatePath("/app", "layout");
 
     return jsonSuccess(result, 201, requestId);
   } catch (error) {

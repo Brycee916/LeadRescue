@@ -97,6 +97,7 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
     await page
       .getByRole("button", { name: "Simulate Inbound Customer SMS" })
       .click();
+    await expect(page.getByText("Simulated customer SMS processed")).toBeVisible();
     await page.getByRole("button", { name: "Close", exact: true }).click();
 
     await expect(
@@ -108,12 +109,14 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
       .getByLabel("Reply message composer")
       .fill("Technician is 20 minutes away.");
     await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByLabel("Reply message composer")).toHaveValue("");
     await expect(page.getByText("Technician is 20 minutes away.")).toBeVisible();
 
     await page
       .getByLabel(/Add internal staff note/i)
       .fill("Shutoff valve 1/2-inch compression");
     await page.getByRole("button", { name: "Add Internal Note" }).click();
+    await expect(page.getByLabel(/Add internal staff note/i)).toHaveValue("");
     await expect(page.getByText("Shutoff valve 1/2-inch compression")).toBeVisible();
 
     // 7. Mark Contacted -> Confirm Booked Job
@@ -129,6 +132,7 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
     await page
       .getByRole("button", { name: "Simulate Inbound Customer SMS" })
       .click();
+    await expect(page.getByText(/STOP opt-out processed/i)).toBeVisible();
     await page.getByRole("button", { name: "Close", exact: true }).click();
 
     await expect(

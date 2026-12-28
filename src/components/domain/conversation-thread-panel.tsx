@@ -36,11 +36,13 @@ export function ConversationThreadPanel({
   messages,
 }: ConversationThreadPanelProps) {
   const router = useRouter();
+  const [isRefreshing, startTransition] = React.useTransition();
   const [draft, setDraft] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [simReplyOpen, setSimReplyOpen] = React.useState(false);
 
+  const isBusy = sending || isRefreshing;
   const canSend =
     Boolean(conversationId) &&
     !isSuppressed &&
@@ -62,7 +64,9 @@ export function ConversationThreadPanel({
         setError(json.error?.message || "Message blocked by server consent gate.");
       } else {
         setDraft("");
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+        });
       }
     } catch {
       setError("Network error while sending message.");
@@ -197,7 +201,7 @@ export function ConversationThreadPanel({
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            disabled={!canSend || sending}
+            disabled={!canSend || isBusy}
             rows={2}
             aria-label="Reply message composer"
             placeholder={
@@ -211,11 +215,11 @@ export function ConversationThreadPanel({
           />
           <Button
             type="submit"
-            disabled={!canSend || sending || !draft.trim()}
+            disabled={!canSend || isBusy || !draft.trim()}
             className="h-auto self-end px-4 py-2.5"
           >
             <Send className="h-4 w-4" />
-            {sending ? "Sending..." : "Send"}
+            {isBusy ? "Sending..." : "Send"}
           </Button>
         </div>
       </form>

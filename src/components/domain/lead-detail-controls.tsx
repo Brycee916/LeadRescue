@@ -32,6 +32,7 @@ export function LeadLifecycleControls({
   teamMembers: TeamMemberOption[];
 }) {
   const router = useRouter();
+  const [isRefreshing, startTransition] = React.useTransition();
   const [status, setStatus] = React.useState<LeadStatus>(initialStatus);
   const [assigneeId, setAssigneeId] = React.useState<string>(initialAssigneeId || "");
   const [summary, setSummary] = React.useState(initialSummary || "");
@@ -75,7 +76,9 @@ export function LeadLifecycleControls({
       }
 
       setSavedNotice("Lead details saved.");
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+      });
     } finally {
       setSaving(false);
     }
@@ -92,11 +95,15 @@ export function LeadLifecycleControls({
         body: JSON.stringify({ status: next }),
       });
       setSavedNotice(`Marked as ${next.replace("_", " ")}.`);
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+      });
     } finally {
       setSaving(false);
     }
   }
+
+  const busy = saving || isRefreshing;
 
   return (
     <form onSubmit={handleSaveLead} className="space-y-4">
@@ -115,7 +122,7 @@ export function LeadLifecycleControls({
             type="button"
             size="sm"
             variant={status === btn.value ? "default" : "outline"}
-            disabled={saving}
+            disabled={busy}
             onClick={() => quickStatus(btn.value)}
           >
             {btn.label}
@@ -204,8 +211,8 @@ export function LeadLifecycleControls({
         ) : (
           <span />
         )}
-        <Button type="submit" size="sm" disabled={saving}>
-          {saving ? "Saving..." : "Save Lead Changes"}
+        <Button type="submit" size="sm" disabled={busy}>
+          {busy ? "Saving..." : "Save Lead Changes"}
         </Button>
       </div>
     </form>
@@ -214,8 +221,11 @@ export function LeadLifecycleControls({
 
 export function LeadInternalNoteForm({ leadId }: { leadId: string }) {
   const router = useRouter();
+  const [isRefreshing, startTransition] = React.useTransition();
   const [body, setBody] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+
+  const busy = submitting || isRefreshing;
 
   async function handleAddNote(e: React.FormEvent) {
     e.preventDefault();
@@ -229,7 +239,9 @@ export function LeadInternalNoteForm({ leadId }: { leadId: string }) {
       });
       if (res.ok) {
         setBody("");
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+        });
       }
     } finally {
       setSubmitting(false);
@@ -244,14 +256,15 @@ export function LeadInternalNoteForm({ leadId }: { leadId: string }) {
       <Textarea
         id="new-lead-note"
         value={body}
+        disabled={busy}
         onChange={(e) => setBody(e.target.value)}
         placeholder="Visible only to your business team..."
         rows={2}
       />
       <div className="flex justify-end">
-        <Button type="submit" size="sm" variant="secondary" disabled={submitting || !body.trim()}>
+        <Button type="submit" size="sm" variant="secondary" disabled={busy || !body.trim()}>
           <MessageSquarePlus className="h-3.5 w-3.5" />
-          {submitting ? "Adding..." : "Add Internal Note"}
+          {busy ? "Adding..." : "Add Internal Note"}
         </Button>
       </div>
     </form>
