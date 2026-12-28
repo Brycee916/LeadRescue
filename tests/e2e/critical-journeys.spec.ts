@@ -165,6 +165,17 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
     await page.getByRole("button", { name: "Enter Demo as Staff Member" }).click();
     await page.waitForURL("**/app");
 
+    // Verify no horizontal overflow and header controls fit within 390px viewport
+    const mobileOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(mobileOverflow.scrollWidth).toBeLessThanOrEqual(mobileOverflow.innerWidth);
+
+    const signOutBox = await page.getByRole("button", { name: "Sign out" }).boundingBox();
+    expect(signOutBox).not.toBeNull();
+    expect((signOutBox?.x ?? 0) + (signOutBox?.width ?? 0)).toBeLessThanOrEqual(390);
+
     // Open mobile drawer menu and navigate to Settings
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await page

@@ -96,7 +96,7 @@ export function NotificationsBell() {
         <div
           role="dialog"
           aria-label="Recent alerts and notifications"
-          className="absolute right-0 top-12 z-50 w-[340px] max-w-[92vw] rounded-xl border-2 border-border bg-card shadow-xl sm:w-[390px]"
+          className="absolute -right-12 top-12 z-50 w-[min(340px,calc(100vw-24px))] rounded-xl border-2 border-border bg-card shadow-xl sm:right-0 sm:w-[390px]"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div>

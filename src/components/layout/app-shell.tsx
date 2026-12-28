@@ -194,34 +194,38 @@ export function AppShell({
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Bar */}
-          <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-border bg-card px-4 shadow-sm sm:px-6">
-            <div className="flex items-center gap-3">
+          <header className="sticky top-0 z-30 flex min-h-[72px] items-center justify-between gap-2 border-b border-border bg-card px-4 py-2 shadow-sm sm:gap-4 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 aria-label="Open navigation menu"
                 onClick={() => setMobileMenuOpen(true)}
-                className="flex h-11 w-11 items-center justify-center rounded-lg border border-border text-foreground hover:bg-accent lg:hidden"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border text-foreground hover:bg-accent lg:hidden"
               >
                 <Menu className="h-6 w-6" />
               </button>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-lg font-bold text-foreground">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+                  <span className="block max-w-full truncate text-base font-bold leading-tight text-foreground sm:text-lg">
                     {businessName}
                   </span>
                   {businessMode === "demo" ? (
-                    <Badge variant="warning">Practice Mode</Badge>
+                    <Badge variant="warning" className="shrink-0">
+                      Practice Mode
+                    </Badge>
                   ) : (
-                    <Badge variant="success">Live</Badge>
+                    <Badge variant="success" className="shrink-0">
+                      Live
+                    </Badge>
                   )}
                 </div>
-                <p className="hidden text-sm text-muted-foreground sm:block">
+                <p className="hidden truncate text-sm text-muted-foreground sm:block">
                   Signed in as <strong>{userFullName}</strong> ({userRole})
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
               {businessMode === "demo" && (
                 <Button
                   type="button"
@@ -241,6 +245,7 @@ export function AppShell({
                 size="sm"
                 onClick={handleSignOut}
                 aria-label="Sign out"
+                className="h-10 w-10 shrink-0 px-0 sm:w-auto sm:px-3"
               >
                 <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Sign out</span>

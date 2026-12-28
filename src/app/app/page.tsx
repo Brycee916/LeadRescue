@@ -172,16 +172,16 @@ export default async function OverviewDashboardPage({
       </div>
 
       {/* Action Queues: Leads Needing Response + Recent Leads */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 sm:items-center">
+            <div className="min-w-0 flex-1">
               <CardTitle>Leads Needing Attention</CardTitle>
               <CardDescription>
                 Unworked missed calls or customers waiting on your reply
               </CardDescription>
             </div>
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" className="shrink-0">
               <Link href="/app/leads?status=new">View Inbox</Link>
             </Button>
           </CardHeader>
@@ -197,10 +197,10 @@ export default async function OverviewDashboardPage({
                     key={item.id}
                     className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <Link
                         href={`/app/leads/${item.id}`}
-                        className="font-medium text-foreground hover:text-primary hover:underline"
+                        className="block truncate font-medium text-foreground hover:text-primary hover:underline"
                       >
                         {item.contactName || formatPhoneDisplay(item.contactPhone)}
                       </Link>
@@ -210,7 +210,7 @@ export default async function OverviewDashboardPage({
                         <span>{formatRelativeTime(item.createdAt)}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <ConsentStateBadge state={item.consentState} />
                       {item.consentState !== "granted_service_followup" ? (
                         <Button asChild size="sm" variant="secondary">
@@ -234,13 +234,13 @@ export default async function OverviewDashboardPage({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 sm:items-center">
+            <div className="min-w-0 flex-1">
               <CardTitle>Recent Leads</CardTitle>
               <CardDescription>Latest missed-call opportunities captured</CardDescription>
             </div>
-            <Button asChild variant="ghost" size="sm">
+            <Button asChild variant="ghost" size="sm" className="shrink-0">
               <Link href="/app/leads">All Leads &rarr;</Link>
             </Button>
           </CardHeader>
@@ -257,10 +257,10 @@ export default async function OverviewDashboardPage({
                     key={lead.id}
                     className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <Link
                         href={`/app/leads/${lead.id}`}
-                        className="font-medium hover:text-primary hover:underline"
+                        className="block truncate font-medium hover:text-primary hover:underline"
                       >
                         {lead.contactName || formatPhoneDisplay(lead.contactPhone)}
                       </Link>
@@ -268,7 +268,7 @@ export default async function OverviewDashboardPage({
                         {lead.summary || "Missed call inquiry"}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {lead.callOutcome && <CallOutcomeBadge outcome={lead.callOutcome} />}
                       <LeadStatusBadge status={lead.status} />
                     </div>
@@ -281,8 +281,8 @@ export default async function OverviewDashboardPage({
       </div>
 
       {/* Bottom Row: Call Outcomes Trend, Recent Activity & Pilot Readiness Checklist */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Call Outcomes by Day</CardTitle>
             <CardDescription>Answered vs. missed inbound calls</CardDescription>
@@ -320,7 +320,7 @@ export default async function OverviewDashboardPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Recent Activity</CardTitle>
             <CardDescription>Audit log of calls, consent gates &amp; replies</CardDescription>
@@ -332,7 +332,7 @@ export default async function OverviewDashboardPage({
               <ul className="space-y-3 text-xs">
                 {summary.recentActivity.map((ev) => (
                   <li key={ev.id} className="border-l-2 border-border pl-3">
-                    <p className="text-foreground">{ev.summary}</p>
+                    <p className="break-words text-foreground">{ev.summary}</p>
                     <span className="text-[11px] text-muted-foreground">
                       {formatRelativeTime(ev.created_at)}
                     </span>
@@ -343,7 +343,7 @@ export default async function OverviewDashboardPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Live Pilot Readiness Checklist</CardTitle>
             <CardDescription>
