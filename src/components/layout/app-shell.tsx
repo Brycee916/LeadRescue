@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DemoSimulatorModal } from "@/components/domain/demo-simulator-modal";
+import { NotificationsBell } from "@/components/layout/notifications-bell";
 import type { BusinessMode, MembershipRole } from "@/types/domain";
 
 interface AppShellProps {
@@ -35,8 +36,8 @@ interface AppShellProps {
 const NAV_ITEMS = [
   { href: "/app", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/app/leads", label: "Leads", icon: Inbox, exact: false, showBadge: true },
-  { href: "/app/conversations", label: "Conversations", icon: MessageSquare, exact: false },
-  { href: "/app/calls", label: "Call Activity", icon: PhoneCall, exact: false },
+  { href: "/app/conversations", label: "Messages", icon: MessageSquare, exact: false },
+  { href: "/app/calls", label: "Call History", icon: PhoneCall, exact: false },
   { href: "/app/settings", label: "Settings", icon: Settings, exact: false },
 ];
 
@@ -60,8 +61,7 @@ export function AppShell({
 
   async function handleSignOut() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/");
-    router.refresh();
+    window.location.assign("/");
   }
 
   async function handleSwitchDemoPersona(persona: "owner" | "member") {
@@ -80,25 +80,25 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      {/* Persistent Demo Safety Banner (Spec Section 6 & 9) */}
+      {/* Clear, high-contrast Demo Safety Banner */}
       {businessMode === "demo" && (
         <div
           role="region"
           aria-label="Demo environment notice"
-          className="border-b border-amber-300/80 bg-amber-50 px-4 py-2 text-amber-950"
+          className="border-b-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-amber-950"
         >
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-sm">
             <div className="flex items-center gap-2 font-medium">
-              <FlaskConical className="h-4 w-4 shrink-0 text-amber-700" />
+              <FlaskConical className="h-5 w-5 shrink-0 text-amber-700" />
               <span>
                 <strong>Demo mode — no real calls or texts are sent.</strong> Using deterministic{" "}
-                <code className="rounded bg-amber-100 px-1 py-0.5 text-xs">
+                <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold">
                   MockCommunicationsProvider
                 </code>{" "}
-                ($0 spend).
+                ($0 cost).
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {isDemoAccount && (
                 <button
                   type="button"
@@ -106,10 +106,10 @@ export function AppShell({
                   onClick={() =>
                     handleSwitchDemoPersona(userRole === "owner" ? "member" : "owner")
                   }
-                  className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-950 hover:bg-amber-100"
-                  title="Switch between Demo Owner and Demo Office Coordinator to test role permissions"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border-2 border-amber-400 bg-white px-3 py-1 text-sm font-semibold text-amber-950 hover:bg-amber-100"
+                  title="Switch between Owner and Office Helper view"
                 >
-                  <UserCheck className="h-3.5 w-3.5" />
+                  <UserCheck className="h-4 w-4" />
                   Viewing as: {userRole === "owner" ? "Owner" : "Staff Member"} (Switch)
                 </button>
               )}
@@ -117,7 +117,7 @@ export function AppShell({
                 type="button"
                 size="sm"
                 onClick={() => setSimulatorOpen(true)}
-                className="h-7 bg-amber-900 text-xs text-white hover:bg-amber-800"
+                className="min-h-[36px] bg-amber-900 text-sm text-white hover:bg-amber-800"
               >
                 Simulate Call / SMS
               </Button>
@@ -127,26 +127,26 @@ export function AppShell({
       )}
 
       <div className="flex flex-1">
-        {/* Desktop Sidebar */}
+        {/* Roomy, high-contrast desktop sidebar */}
         <aside
           aria-label="Primary Sidebar"
-          className="hidden w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:flex"
+          className="hidden w-72 shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:flex"
         >
-          <div className="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Wrench className="h-4 w-4" />
+          <div className="flex h-[72px] items-center gap-3 border-b border-white/15 px-6">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow">
+              <Wrench className="h-5 w-5" />
             </div>
             <div>
-              <span className="text-base font-bold tracking-tight text-white">
+              <span className="text-xl font-bold tracking-tight text-white">
                 LeadRescue
               </span>
-              <span className="block text-[11px] text-sidebar-muted">
+              <span className="block text-xs font-medium text-sidebar-muted">
                 Missed-Call Inbox
               </span>
             </div>
           </div>
 
-          <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Workspace Navigation">
+          <nav className="flex-1 space-y-1.5 px-4 py-5" aria-label="Workspace Navigation">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = item.exact
@@ -158,18 +158,18 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+                  className={`flex min-h-[48px] items-center justify-between rounded-lg px-4 py-3 text-[15px] font-semibold transition-colors ${
                     active
-                      ? "bg-sidebar-accent text-white"
-                      : "text-sidebar-muted hover:bg-white/5 hover:text-white"
+                      ? "bg-sidebar-accent text-white shadow-sm"
+                      : "text-sidebar-muted hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <span className="flex items-center gap-3">
-                    <Icon className="h-4 w-4 shrink-0" />
+                  <span className="flex items-center gap-3.5">
+                    <Icon className="h-5 w-5 shrink-0" />
                     {item.label}
                   </span>
                   {item.showBadge && needsResponseCount > 0 && (
-                    <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-slate-950">
+                    <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-sm font-bold text-slate-950">
                       {needsResponseCount}
                     </span>
                   )}
@@ -178,15 +178,14 @@ export function AppShell({
             })}
           </nav>
 
-          <div className="border-t border-white/10 p-4">
-            <div className="rounded-lg bg-white/5 p-3 text-xs text-sidebar-muted">
-              <div className="flex items-center gap-1.5 font-medium text-white">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                Consent Gate Active
+          <div className="border-t border-white/15 p-5">
+            <div className="rounded-xl bg-white/10 p-4 text-sm text-sidebar-muted">
+              <div className="flex items-center gap-2 font-bold text-white">
+                <ShieldCheck className="h-5 w-5 text-emerald-400" />
+                Text Safety Active
               </div>
-              <p className="mt-1 leading-relaxed">
-                Texts send only with affirmative service-follow-up consent &amp; active STOP
-                suppression checks.
+              <p className="mt-1.5 leading-relaxed">
+                Customers only get a text if they agreed to it and haven&apos;t replied STOP.
               </p>
             </div>
           </div>
@@ -195,32 +194,34 @@ export function AppShell({
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Bar */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
+          <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-border bg-card px-4 shadow-sm sm:px-6">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 aria-label="Open navigation menu"
                 onClick={() => setMobileMenuOpen(true)}
-                className="rounded-md p-2 text-foreground hover:bg-accent lg:hidden"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-border text-foreground hover:bg-accent lg:hidden"
               >
-                <Menu className="h-5 w-5" />
+                <Menu className="h-6 w-6" />
               </button>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-foreground">{businessName}</span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="truncate text-lg font-bold text-foreground">
+                    {businessName}
+                  </span>
                   {businessMode === "demo" ? (
-                    <Badge variant="warning">Demo Workspace</Badge>
+                    <Badge variant="warning">Practice Mode</Badge>
                   ) : (
-                    <Badge variant="success">Live Mode</Badge>
+                    <Badge variant="success">Live</Badge>
                   )}
                 </div>
-                <p className="hidden text-xs text-muted-foreground sm:block">
-                  Signed in as {userFullName} ({userRole})
+                <p className="hidden text-sm text-muted-foreground sm:block">
+                  Signed in as <strong>{userFullName}</strong> ({userRole})
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               {businessMode === "demo" && (
                 <Button
                   type="button"
@@ -229,13 +230,14 @@ export function AppShell({
                   onClick={() => setSimulatorOpen(true)}
                   className="hidden sm:inline-flex"
                 >
-                  <FlaskConical className="h-4 w-4 text-amber-600" />
-                  Call Simulator
+                  <FlaskConical className="h-4 w-4 text-amber-700" />
+                  Try Test Call
                 </Button>
               )}
+              <NotificationsBell />
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={handleSignOut}
                 aria-label="Sign out"
@@ -258,19 +260,19 @@ export function AppShell({
                 className="fixed inset-0 bg-slate-950/60"
                 onClick={() => setMobileMenuOpen(false)}
               />
-              <div className="relative flex w-72 max-w-full flex-col bg-sidebar text-sidebar-foreground shadow-xl">
-                <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
-                  <span className="font-bold text-white">LeadRescue</span>
+              <div className="relative flex w-80 max-w-[90vw] flex-col bg-sidebar text-sidebar-foreground shadow-2xl">
+                <div className="flex h-[72px] items-center justify-between border-b border-white/15 px-5">
+                  <span className="text-xl font-bold text-white">LeadRescue</span>
                   <button
                     type="button"
                     aria-label="Close navigation menu"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="rounded p-1.5 text-sidebar-muted hover:text-white"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg text-sidebar-muted hover:bg-white/10 hover:text-white"
                   >
-                    <X className="h-5 w-5" />
+                    <X className="h-6 w-6" />
                   </button>
                 </div>
-                <nav className="flex-1 space-y-1 p-3">
+                <nav className="flex-1 space-y-1.5 p-4">
                   {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
                     const active = item.exact
@@ -281,18 +283,18 @@ export function AppShell({
                         key={item.href}
                         href={item.href}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium ${
+                        className={`flex min-h-[48px] items-center justify-between rounded-lg px-4 py-3 text-base font-semibold ${
                           active
                             ? "bg-sidebar-accent text-white"
-                            : "text-sidebar-muted hover:bg-white/5 hover:text-white"
+                            : "text-sidebar-muted hover:bg-white/10 hover:text-white"
                         }`}
                       >
-                        <span className="flex items-center gap-3">
-                          <Icon className="h-4 w-4" />
+                        <span className="flex items-center gap-3.5">
+                          <Icon className="h-5 w-5" />
                           {item.label}
                         </span>
                         {item.showBadge && needsResponseCount > 0 && (
-                          <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-slate-950">
+                          <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-sm font-bold text-slate-950">
                             {needsResponseCount}
                           </span>
                         )}

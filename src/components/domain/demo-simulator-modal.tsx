@@ -12,6 +12,11 @@ interface DemoSimulatorModalProps {
   onClose: () => void;
   defaultReplyPhone?: string;
   initialTab?: "call" | "reply";
+  onSimulatedReply?: (result: {
+    body: string;
+    keywordAction: "NONE" | "OPT_OUT_SUPPRESSED" | "HELP_REPLIED";
+    contactSuppressed: boolean;
+  }) => void;
 }
 
 export function DemoSimulatorModal({
@@ -19,6 +24,7 @@ export function DemoSimulatorModal({
   onClose,
   defaultReplyPhone = "+15035550177",
   initialTab = "call",
+  onSimulatedReply,
 }: DemoSimulatorModalProps) {
   const router = useRouter();
   const [tab, setTab] = React.useState<"call" | "reply">(initialTab);
@@ -58,7 +64,10 @@ export function DemoSimulatorModal({
   }, [defaultReplyPhone]);
 
   React.useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setResultFeedback(null);
+      return;
+    }
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -151,6 +160,11 @@ export function DemoSimulatorModal({
           type: "success",
           title: "Simulated customer SMS processed",
           detail,
+        });
+        onSimulatedReply?.({
+          body: replyBody.trim(),
+          keywordAction: d.keywordAction,
+          contactSuppressed: Boolean(d.contactSuppressed),
         });
         router.refresh();
       }

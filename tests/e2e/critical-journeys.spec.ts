@@ -82,6 +82,9 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
       page.getByText(/Simulated follow-up SMS sent \(valid consent confirmed\)\./i)
     ).toBeVisible();
     await page.getByRole("button", { name: /Inspect Created Lead/i }).click();
+    await expect(
+      page.getByRole("heading", { name: "Consented Burst Pipe", exact: true })
+    ).toBeVisible();
 
     // Verify automated text bubble + consent evidence panel
     await expect(
@@ -171,16 +174,69 @@ test.describe("LeadRescue Critical End-to-End Browser Journeys", () => {
 
     await page.waitForURL("**/app/settings");
     await expect(
-      page.getByText(/You are signed in with the member role/i)
+      page.getByText(/You are signed in as a Staff Member \(member role\)/i)
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Save Business Profile" })
     ).toBeDisabled();
 
-    // Inspect Phone Setup tab -> verify live SMS button is disabled
+    // Inspect Phone Setup tab -> verify readiness checklist & disabled live SMS button
     await page.getByRole("tab", { name: "Phone Setup" }).click();
+    await expect(
+      page.getByText("Setup Checklist (Ready for When You Add Accounts)")
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Enable Live SMS \(Not Configured\)/i })
     ).toBeDisabled();
+  });
+
+  test("3. Notifications bell, Safe Test Text, CSV export, and Team Invite flow end-to-end", async ({
+    page,
+  }) => {
+    await page.goto("/demo");
+    await page.getByRole("button", { name: "Enter Demo as Owner" }).click();
+    await page.waitForURL("**/app");
+
+    // Notifications bell opens and marks read
+    await page.getByRole("button", { name: /Notifications/i }).click();
+    await expect(page.getByText("Alerts & Updates")).toBeVisible();
+    await page.getByRole("button", { name: "Close alerts" }).click();
+
+    // Safe simulated test text in Messaging tab
+    await page.goto("/app/settings");
+    await page.getByRole("tab", { name: "Messaging & Texts" }).click();
+    await page.getByLabel("Your Own Cell Phone Number").fill("(503) 555-0100");
+    await page.getByRole("checkbox", { name: /my own phone number/i }).check();
+    await page.getByRole("button", { name: /Run Safe Test Text/i }).click();
+    await expect(page.getByText(/Practice test text created/i)).toBeVisible();
+
+    // Create Team Invitation Link & verify acceptance page loads cleanly
+    await page.getByRole("tab", { name: "Team & Backups" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Linda Moore");
+    await page.getByLabel("Email Address").fill("linda.e2e@harborplumbing.example");
+    await page.getByRole("button", { name: "Create Invite Link" }).click();
+    await expect(
+      page.getByText(/Share this one-time link with your new team member/i)
+    ).toBeVisible();
+
+    const inviteUrl = await page
+      .getByLabel("Generated team invitation link")
+      .inputValue();
+    expect(inviteUrl).toContain("/invite/");
+
+    // CSV Download button is clickable & enabled for Owner
+    await expect(
+      page.getByRole("button", { name: /Download Leads \(Excel \/ CSV\)/i })
+    ).toBeEnabled();
+
+    // Open invite link as a new staff member and accept
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+    await page.goto(inviteUrl);
+    await expect(page.getByRole("heading", { name: /Join Harbor Plumbing/i })).toBeVisible();
+    await page.getByLabel(/Create Your Password/i).fill("LindaSafe2026!");
+    await page.getByRole("button", { name: /Accept Invite & Open Inbox/i }).click();
+    await page.waitForURL("**/app");
+    await expect(page.getByText("Linda Moore")).toBeVisible();
   });
 });

@@ -40,34 +40,34 @@ export default async function OverviewDashboardPage({
       {/* Header & Range Selector */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">Overview</h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
             {summary.businessMode === "demo" && (
-              <Badge variant="warning">Demo Data Metrics</Badge>
+              <Badge variant="warning">Practice Data</Badge>
             )}
           </div>
-          <p className="text-sm text-muted-foreground">
-            Transparent call capture, consent-eligible follow-ups, and confirmed outcomes over
-            the last {summary.rangeDays} days.
+          <p className="mt-1 text-[15px] text-muted-foreground">
+            Your missed calls, text replies, and confirmed booked jobs from the last{" "}
+            {summary.rangeDays} days.
           </p>
         </div>
 
         <div
-          className="inline-flex rounded-lg border border-border bg-card p-1"
+          className="inline-flex rounded-xl border-2 border-border bg-card p-1"
           role="group"
           aria-label="Date range filter"
         >
           {[
-            { days: 7, label: "Last 7d" },
-            { days: 30, label: "Last 30d" },
-            { days: 90, label: "Last 90d" },
+            { days: 7, label: "7 days" },
+            { days: 30, label: "30 days" },
+            { days: 90, label: "90 days" },
           ].map((opt) => (
             <Link
               key={opt.days}
               href={`/app?range=${opt.days}`}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`flex min-h-[40px] items-center rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
                 summary.rangeDays === opt.days
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -77,37 +77,37 @@ export default async function OverviewDashboardPage({
         </div>
       </div>
 
-      {/* 5 Primary Query-Backed Metric Cards (Spec Section 9) */}
+      {/* 5 Primary Query-Backed Metric Cards — large, clear numerals */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-xs font-medium">Incoming Calls</span>
-              <PhoneIncoming className="h-4 w-4 text-primary" />
+            <div className="flex items-center justify-between text-foreground">
+              <span className="text-sm font-semibold">Incoming Calls</span>
+              <PhoneIncoming className="h-5 w-5 text-primary" />
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold" data-testid="metric-incoming-calls">
+            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-incoming-calls">
               {summary.incomingCalls}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.answeredCalls} answered directly
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {summary.answeredCalls} answered live
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-xs font-medium">Missed Calls</span>
-              <PhoneMissed className="h-4 w-4 text-amber-600" />
+            <div className="flex items-center justify-between text-foreground">
+              <span className="text-sm font-semibold">Missed Calls</span>
+              <PhoneMissed className="h-5 w-5 text-amber-700" />
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold" data-testid="metric-missed-calls">
+            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-missed-calls">
               {summary.missedCallsTotal}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1.5 text-sm text-muted-foreground">
               {summary.missedBreakdown.noAnswer} no-ans · {summary.missedBreakdown.busy} busy ·{" "}
               {summary.missedBreakdown.failed} failed
             </p>
@@ -116,37 +116,36 @@ export default async function OverviewDashboardPage({
 
         <Card>
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-xs font-medium">Eligible Texts Sent</span>
-              <MessageSquareShare className="h-4 w-4 text-emerald-600" />
+            <div className="flex items-center justify-between text-foreground">
+              <span className="text-sm font-semibold">Follow-Up Texts</span>
+              <MessageSquareShare className="h-5 w-5 text-emerald-700" />
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold" data-testid="metric-texts-sent">
+            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-texts-sent">
               {summary.eligibleTextBacksSent}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.missedCallsWithValidConsent} missed w/ consent ·{" "}
-              {summary.smsDeliveryFailureRate}% fail
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {summary.missedCallsWithValidConsent} had permission
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-xs font-medium">Customer Replies</span>
-              <MessageSquareReply className="h-4 w-4 text-sky-600" />
+            <div className="flex items-center justify-between text-foreground">
+              <span className="text-sm font-semibold">Customer Replies</span>
+              <MessageSquareReply className="h-5 w-5 text-sky-700" />
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold" data-testid="metric-customer-replies">
+            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-customer-replies">
               {summary.customerRepliesReceived}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.recoveredConversations} recovered conv.
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {summary.recoveredConversations} active threads
               {summary.medianResponseMinutes !== null
-                ? ` · ${summary.medianResponseMinutes}m med. reply`
+                ? ` · ${summary.medianResponseMinutes}m avg`
                 : ""}
             </p>
           </CardContent>
@@ -154,19 +153,19 @@ export default async function OverviewDashboardPage({
 
         <Card>
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-muted-foreground">
-              <span className="text-xs font-medium">Booked Jobs</span>
-              <CalendarCheck2 className="h-4 w-4 text-emerald-700" />
+            <div className="flex items-center justify-between text-foreground">
+              <span className="text-sm font-semibold">Booked Jobs</span>
+              <CalendarCheck2 className="h-5 w-5 text-emerald-800" />
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold" data-testid="metric-booked-jobs">
+            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-booked-jobs">
               {summary.bookedJobs}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1.5 text-sm text-muted-foreground">
               {summary.confirmedBookedValueCents > 0
-                ? `${formatCurrencyCents(summary.confirmedBookedValueCents)} user-recorded`
-                : "Manually confirmed only"}
+                ? `${formatCurrencyCents(summary.confirmedBookedValueCents)} confirmed`
+                : "Confirmed by you"}
             </p>
           </CardContent>
         </Card>

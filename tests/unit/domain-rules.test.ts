@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildCsvDocument, escapeCsvCell } from "@/lib/csv";
 import { decryptSensitiveValue, encryptSensitiveValue } from "@/lib/crypto";
 import { maskPhoneForLogs, normalizePhoneNumber } from "@/lib/phone";
 import { calculateMedian } from "@/modules/analytics/service";
@@ -87,6 +88,15 @@ describe("Destination phone encryption & salted password hashing", () => {
     expect(checkRateLimit("k1", 2, 60_000).allowed).toBe(true);
     expect(checkRateLimit("k1", 2, 60_000).allowed).toBe(false);
     resetRateLimitsForTests();
+  });
+
+  it("neutralizes spreadsheet formula injection in CSV exports", () => {
+    expect(escapeCsvCell("=CMD|' /C calc'!A0")).toBe("'=CMD|' /C calc'!A0");
+    expect(escapeCsvCell("+15035550141")).toBe("'+15035550141");
+    expect(escapeCsvCell("Hello, \"Plumber\"")).toBe('"Hello, ""Plumber"""');
+    const doc = buildCsvDocument(["Name", "Note"], [["Rachel", "=SUM(A1:A2)"]]);
+    expect(doc.startsWith("\uFEFFName,Note\r\n")).toBe(true);
+    expect(doc).toContain("Rachel,'=SUM(A1:A2)");
   });
 });
 

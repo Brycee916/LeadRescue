@@ -37,6 +37,8 @@ export function ConversationThreadPanel({
 }: ConversationThreadPanelProps) {
   const router = useRouter();
   const [localMessages, setLocalMessages] = React.useState<ConversationMessageView[]>(messages);
+  const [localSuppressed, setLocalSuppressed] = React.useState(isSuppressed);
+  const [localSuppressionReason, setLocalSuppressionReason] = React.useState(suppressionReason);
   const [draft, setDraft] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -46,10 +48,15 @@ export function ConversationThreadPanel({
     setLocalMessages(messages);
   }, [messages]);
 
+  React.useEffect(() => {
+    setLocalSuppressed(isSuppressed);
+    setLocalSuppressionReason(suppressionReason);
+  }, [isSuppressed, suppressionReason]);
+
   const isBusy = sending;
   const canSend =
     Boolean(conversationId) &&
-    !isSuppressed &&
+    !localSuppressed &&
     consentState === "granted_service_followup";
 
   async function handleSend(e: React.FormEvent) {
@@ -112,7 +119,7 @@ export function ConversationThreadPanel({
       </div>
 
       {/* Suppression / Consent Warning Banners */}
-      {isSuppressed && (
+      {localSuppressed && (
         <div
           role="alert"
           className="flex items-start gap-2.5 border-b border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900"
@@ -121,14 +128,14 @@ export function ConversationThreadPanel({
           <div>
             <p className="font-semibold">Recipient Opted Out — Outbound Messaging Disabled</p>
             <p className="mt-0.5">
-              {suppressionReason || "STOP keyword received."} Server-side suppression permanently
+              {localSuppressionReason || "STOP keyword received."} Server-side suppression permanently
               blocks automated and manual texts to this number.
             </p>
           </div>
         </div>
       )}
 
-      {!isSuppressed && consentState !== "granted_service_followup" && (
+      {!localSuppressed && consentState !== "granted_service_followup" && (
         <div
           role="status"
           className="flex items-start gap-2.5 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950"
@@ -215,7 +222,7 @@ export function ConversationThreadPanel({
             placeholder={
               canSend
                 ? "Write a direct service reply to this customer..."
-                : isSuppressed
+                : localSuppressed
                   ? "Messaging disabled — contact opted out via STOP."
                   : "Messaging disabled — no valid SMS consent on file."
             }
@@ -238,6 +245,28 @@ export function ConversationThreadPanel({
           onClose={() => setSimReplyOpen(false)}
           defaultReplyPhone={contactPhone}
           initialTab="reply"
+          onSimulatedReply={(res) => {
+            setLocalMessages((prev) => [
+              ...prev,
+              {
+                id: `sim_in_${Date.now()}`,
+                business_id: "",
+                conversation_id: conversationId || "",
+                provider_message_sid: null,
+                direction: "inbound",
+                body: res.body,
+                delivery_status: "received",
+                segment_count: 1,
+                sent_by_user_id: null,
+                consent_record_id: null,
+                created_at: new Date().toISOString(),
+              },
+            ]);
+            if (res.contactSuppressed || res.keywordAction === "OPT_OUT_SUPPRESSED") {
+              setLocalSuppressed(true);
+              setLocalSuppressionReason("Inbound STOP keyword received");
+            }
+          }}
         />
       )}
     </div>
