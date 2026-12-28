@@ -1,17 +1,11 @@
 import Link from "next/link";
 import {
-  PhoneIncoming,
-  PhoneMissed,
-  MessageSquareShare,
-  MessageSquareReply,
-  CalendarCheck2,
   CheckCircle2,
   Circle,
   PhoneCall,
   ArrowRight,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   CallOutcomeBadge,
@@ -38,22 +32,19 @@ export default async function OverviewDashboardPage({
   return (
     <div className="space-y-6">
       {/* Header & Range Selector */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
-            {summary.businessMode === "demo" && (
-              <Badge variant="warning">Practice Data</Badge>
-            )}
-          </div>
-          <p className="mt-1 text-[15px] text-muted-foreground">
-            Your missed calls, text replies, and confirmed booked jobs from the last{" "}
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+            Overview
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Missed calls, customer replies, and confirmed bookings over the last{" "}
             {summary.rangeDays} days.
           </p>
         </div>
 
         <div
-          className="inline-flex rounded-xl border-2 border-border bg-card p-1"
+          className="inline-flex self-start rounded-md border border-border bg-card p-0.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)] sm:self-auto"
           role="group"
           aria-label="Date range filter"
         >
@@ -65,7 +56,7 @@ export default async function OverviewDashboardPage({
             <Link
               key={opt.days}
               href={`/app?range=${opt.days}`}
-              className={`flex min-h-[40px] items-center rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
+              className={`flex h-8 items-center rounded-[5px] px-3 text-xs font-medium transition-colors ${
                 summary.rangeDays === opt.days
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -77,98 +68,88 @@ export default async function OverviewDashboardPage({
         </div>
       </div>
 
-      {/* 5 Primary Query-Backed Metric Cards — large, clear numerals */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-foreground">
-              <span className="text-sm font-semibold">Incoming Calls</span>
-              <PhoneIncoming className="h-5 w-5 text-primary" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-incoming-calls">
-              {summary.incomingCalls}
-            </p>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {summary.answeredCalls} answered live
-            </p>
-          </CardContent>
-        </Card>
+      {/* Unified Horizontal KPI Strip */}
+      <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-border/90 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] lg:grid-cols-5">
+        <div className="border-b border-r border-border/80 p-4 sm:p-5 lg:border-b-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Incoming Calls
+          </p>
+          <p
+            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            data-testid="metric-incoming-calls"
+          >
+            {summary.incomingCalls}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {summary.answeredCalls} answered live
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-foreground">
-              <span className="text-sm font-semibold">Missed Calls</span>
-              <PhoneMissed className="h-5 w-5 text-amber-700" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-missed-calls">
-              {summary.missedCallsTotal}
-            </p>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {summary.missedBreakdown.noAnswer} no-ans · {summary.missedBreakdown.busy} busy ·{" "}
-              {summary.missedBreakdown.failed} failed
-            </p>
-          </CardContent>
-        </Card>
+        <div className="border-b border-border/80 p-4 sm:p-5 lg:border-b-0 lg:border-r">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Missed Calls
+          </p>
+          <p
+            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            data-testid="metric-missed-calls"
+          >
+            {summary.missedCallsTotal}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {summary.missedBreakdown.noAnswer} no-ans · {summary.missedBreakdown.busy} busy ·{" "}
+            {summary.missedBreakdown.failed} failed
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-foreground">
-              <span className="text-sm font-semibold">Follow-Up Texts</span>
-              <MessageSquareShare className="h-5 w-5 text-emerald-700" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-texts-sent">
-              {summary.eligibleTextBacksSent}
-            </p>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {summary.missedCallsWithValidConsent} had permission
-            </p>
-          </CardContent>
-        </Card>
+        <div className="border-b border-r border-border/80 p-4 sm:p-5 lg:border-b-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Follow-Up Texts
+          </p>
+          <p
+            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            data-testid="metric-texts-sent"
+          >
+            {summary.eligibleTextBacksSent}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {summary.missedCallsWithValidConsent} with consent
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-foreground">
-              <span className="text-sm font-semibold">Customer Replies</span>
-              <MessageSquareReply className="h-5 w-5 text-sky-700" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-customer-replies">
-              {summary.customerRepliesReceived}
-            </p>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {summary.recoveredConversations} active threads
-              {summary.medianResponseMinutes !== null
-                ? ` · ${summary.medianResponseMinutes}m avg`
-                : ""}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="border-b border-border/80 p-4 sm:p-5 lg:border-b-0 lg:border-r">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Customer Replies
+          </p>
+          <p
+            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            data-testid="metric-customer-replies"
+          >
+            {summary.customerRepliesReceived}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {summary.recoveredConversations} active threads
+            {summary.medianResponseMinutes !== null
+              ? ` · ${summary.medianResponseMinutes}m avg`
+              : ""}
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between text-foreground">
-              <span className="text-sm font-semibold">Booked Jobs</span>
-              <CalendarCheck2 className="h-5 w-5 text-emerald-800" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-4xl font-extrabold tracking-tight" data-testid="metric-booked-jobs">
-              {summary.bookedJobs}
-            </p>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {summary.confirmedBookedValueCents > 0
-                ? `${formatCurrencyCents(summary.confirmedBookedValueCents)} confirmed`
-                : "Confirmed by you"}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="col-span-2 p-4 sm:p-5 lg:col-span-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+            Booked Jobs
+          </p>
+          <p
+            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            data-testid="metric-booked-jobs"
+          >
+            {summary.bookedJobs}
+          </p>
+          <p className="mt-1 text-xs font-medium text-emerald-800">
+            {summary.confirmedBookedValueCents > 0
+              ? `${formatCurrencyCents(summary.confirmedBookedValueCents)} confirmed`
+              : "Confirmed by you"}
+          </p>
+        </div>
       </div>
 
       {/* Action Queues: Leads Needing Response + Recent Leads */}

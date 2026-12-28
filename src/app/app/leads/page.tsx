@@ -76,9 +76,9 @@ export default async function LeadsInboxPage({
         </div>
       </div>
 
-      {/* Status Filter Pills (single scrollable row on mobile) */}
+      {/* Status Filter Tabs (single scrollable row on mobile) */}
       <div
-        className="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+        className="-mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
         role="tablist"
         aria-label="Lead status filters"
       >
@@ -90,9 +90,9 @@ export default async function LeadsInboxPage({
               href={`/app/leads?status=${tab.value}`}
               role="tab"
               aria-selected={isCurrent}
-              className={`inline-flex min-h-[38px] shrink-0 items-center rounded-full border-2 px-3.5 py-1 text-sm font-semibold transition-colors sm:min-h-[40px] sm:px-4 sm:py-1.5 ${
+              className={`inline-flex h-9 shrink-0 items-center rounded-md border px-3 text-[13px] font-medium transition-colors ${
                 isCurrent
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
                   : "border-border bg-card text-foreground hover:bg-accent"
               }`}
             >
