@@ -3,6 +3,10 @@ import {
   CheckCircle2,
   Circle,
   PhoneCall,
+  PhoneMissed,
+  MessageSquare,
+  MessagesSquare,
+  CalendarCheck2,
   ArrowRight,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +20,24 @@ import { formatPhoneDisplay } from "@/lib/phone";
 import { formatCurrencyCents, formatRelativeTime } from "@/lib/utils";
 import { getDashboardSummary } from "@/modules/analytics/service";
 import { requireSession } from "@/modules/auth/session";
+
+function getInitials(name: string | null | undefined, phone: string): string {
+  if (name && name.trim()) {
+    const parts = name
+      .replace(/\(Demo\)/gi, "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
+    }
+    if (parts[0]) {
+      return parts[0].slice(0, 2).toUpperCase();
+    }
+  }
+  const digits = phone.replace(/\D/g, "");
+  return digits.slice(-2) || "##";
+}
 
 export default async function OverviewDashboardPage({
   searchParams,
@@ -31,10 +53,10 @@ export default async function OverviewDashboardPage({
 
   return (
     <div className="space-y-6">
-      {/* Header & Range Selector */}
+      {/* Header & Modern Segmented Range Pill */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-foreground sm:text-[28px]">
             Overview
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -44,7 +66,7 @@ export default async function OverviewDashboardPage({
         </div>
 
         <div
-          className="inline-flex self-start rounded-md border border-border bg-card p-0.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)] sm:self-auto"
+          className="inline-flex self-start rounded-xl border border-border/80 bg-card p-1 shadow-[0_1px_2px_rgba(17,22,29,0.04)] sm:self-auto"
           role="group"
           aria-label="Date range filter"
         >
@@ -56,9 +78,9 @@ export default async function OverviewDashboardPage({
             <Link
               key={opt.days}
               href={`/app?range=${opt.days}`}
-              className={`flex h-8 items-center rounded-[5px] px-3 text-xs font-medium transition-colors ${
+              className={`flex h-8 items-center rounded-lg px-3.5 text-xs font-semibold transition-all ${
                 summary.rangeDays === opt.days
-                  ? "bg-primary text-primary-foreground shadow-sm"
+                  ? "bg-sidebar text-white shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -68,14 +90,19 @@ export default async function OverviewDashboardPage({
         </div>
       </div>
 
-      {/* Unified Horizontal KPI Strip */}
-      <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-border/90 bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)] lg:grid-cols-5">
-        <div className="border-b border-r border-border/80 p-4 sm:p-5 lg:border-b-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Incoming Calls
-          </p>
+      {/* Elevated 5-Tile Modern Metric Strip */}
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-5">
+        <div className="surface-elevated rounded-2xl border border-border/80 bg-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Incoming Calls
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-surface-subtle text-foreground/80">
+              <PhoneCall className="h-4 w-4" />
+            </span>
+          </div>
           <p
-            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            className="mt-3 font-display text-3xl font-extrabold tabular-nums tracking-tight text-foreground"
             data-testid="metric-incoming-calls"
           >
             {summary.incomingCalls}
@@ -85,12 +112,17 @@ export default async function OverviewDashboardPage({
           </p>
         </div>
 
-        <div className="border-b border-border/80 p-4 sm:p-5 lg:border-b-0 lg:border-r">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Missed Calls
-          </p>
+        <div className="surface-elevated rounded-2xl border border-border/80 bg-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Missed Calls
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-copper-soft text-copper">
+              <PhoneMissed className="h-4 w-4" />
+            </span>
+          </div>
           <p
-            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            className="mt-3 font-display text-3xl font-extrabold tabular-nums tracking-tight text-foreground"
             data-testid="metric-missed-calls"
           >
             {summary.missedCallsTotal}
@@ -101,12 +133,17 @@ export default async function OverviewDashboardPage({
           </p>
         </div>
 
-        <div className="border-b border-r border-border/80 p-4 sm:p-5 lg:border-b-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Follow-Up Texts
-          </p>
+        <div className="surface-elevated rounded-2xl border border-border/80 bg-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Follow-Up Texts
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-primary">
+              <MessageSquare className="h-4 w-4" />
+            </span>
+          </div>
           <p
-            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            className="mt-3 font-display text-3xl font-extrabold tabular-nums tracking-tight text-foreground"
             data-testid="metric-texts-sent"
           >
             {summary.eligibleTextBacksSent}
@@ -116,12 +153,17 @@ export default async function OverviewDashboardPage({
           </p>
         </div>
 
-        <div className="border-b border-border/80 p-4 sm:p-5 lg:border-b-0 lg:border-r">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Customer Replies
-          </p>
+        <div className="surface-elevated rounded-2xl border border-border/80 bg-card p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Customer Replies
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+              <MessagesSquare className="h-4 w-4" />
+            </span>
+          </div>
           <p
-            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            className="mt-3 font-display text-3xl font-extrabold tabular-nums tracking-tight text-foreground"
             data-testid="metric-customer-replies"
           >
             {summary.customerRepliesReceived}
@@ -134,17 +176,23 @@ export default async function OverviewDashboardPage({
           </p>
         </div>
 
-        <div className="col-span-2 p-4 sm:p-5 lg:col-span-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-            Booked Jobs
-          </p>
+        {/* Highlighted Booked Jobs & Revenue Card */}
+        <div className="dark-panel-sheen surface-elevated col-span-2 rounded-2xl bg-sidebar p-4 text-white sm:p-5 lg:col-span-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              Booked Jobs
+            </p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-emerald-300">
+              <CalendarCheck2 className="h-4 w-4" />
+            </span>
+          </div>
           <p
-            className="mt-2 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
+            className="mt-3 font-display text-3xl font-extrabold tabular-nums tracking-tight text-white"
             data-testid="metric-booked-jobs"
           >
             {summary.bookedJobs}
           </p>
-          <p className="mt-1 text-xs font-medium text-emerald-800">
+          <p className="mt-1 text-xs font-semibold text-emerald-300">
             {summary.confirmedBookedValueCents > 0
               ? `${formatCurrencyCents(summary.confirmedBookedValueCents)} confirmed`
               : "Confirmed by you"}
@@ -152,12 +200,19 @@ export default async function OverviewDashboardPage({
         </div>
       </div>
 
-      {/* Action Queues: Leads Needing Response + Recent Leads */}
+      {/* Action Queues: Leads Needing Attention + Recent Leads */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card className="min-w-0">
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 sm:items-center">
             <div className="min-w-0 flex-1">
-              <CardTitle>Leads Needing Attention</CardTitle>
+              <div className="flex items-center gap-2">
+                <CardTitle>Leads Needing Attention</CardTitle>
+                {summary.leadsNeedingResponse.length > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-copper px-1.5 text-[11px] font-bold tabular-nums text-white">
+                    {summary.leadsNeedingResponse.length}
+                  </span>
+                )}
+              </div>
               <CardDescription>
                 Unworked missed calls or customers waiting on your reply
               </CardDescription>
@@ -168,27 +223,38 @@ export default async function OverviewDashboardPage({
           </CardHeader>
           <CardContent>
             {summary.leadsNeedingResponse.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              <div className="rounded-xl border border-dashed border-border bg-surface-subtle/50 p-6 text-center text-sm text-muted-foreground">
                 All caught up! No new missed-call leads are waiting for a response.
               </div>
             ) : (
-              <div className="divide-y divide-border">
+              <div className="space-y-1.5">
                 {summary.leadsNeedingResponse.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-transparent px-2.5 py-2.5 transition-colors hover:border-border/80 hover:bg-surface-subtle/55"
                   >
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={`/app/leads/${item.id}`}
-                        className="block truncate font-medium text-foreground hover:text-primary hover:underline"
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold ${
+                          item.consentState === "granted_service_followup"
+                            ? "bg-teal-50 text-primary ring-1 ring-teal-200/80"
+                            : "bg-copper-soft text-copper ring-1 ring-copper-border"
+                        }`}
                       >
-                        {item.contactName || formatPhoneDisplay(item.contactPhone)}
-                      </Link>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <span>{formatPhoneDisplay(item.contactPhone)}</span>
-                        <span>·</span>
-                        <span>{formatRelativeTime(item.createdAt)}</span>
+                        {getInitials(item.contactName, item.contactPhone)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/app/leads/${item.id}`}
+                          className="block truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                        >
+                          {item.contactName || formatPhoneDisplay(item.contactPhone)}
+                        </Link>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+                          <span>{formatPhoneDisplay(item.contactPhone)}</span>
+                          <span>·</span>
+                          <span>{formatRelativeTime(item.createdAt)}</span>
+                        </div>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -227,27 +293,32 @@ export default async function OverviewDashboardPage({
           </CardHeader>
           <CardContent>
             {summary.recentLeads.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              <div className="rounded-xl border border-dashed border-border bg-surface-subtle/50 p-6 text-center text-sm text-muted-foreground">
                 No missed-call leads recorded in this period yet. Use{" "}
                 <strong>Call Simulator</strong> above to test a missed call.
               </div>
             ) : (
-              <div className="divide-y divide-border">
+              <div className="space-y-1.5">
                 {summary.recentLeads.map((lead) => (
                   <div
                     key={lead.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                    className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-transparent px-2.5 py-2.5 transition-colors hover:border-border/80 hover:bg-surface-subtle/55"
                   >
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={`/app/leads/${lead.id}`}
-                        className="block truncate font-medium hover:text-primary hover:underline"
-                      >
-                        {lead.contactName || formatPhoneDisplay(lead.contactPhone)}
-                      </Link>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {lead.summary || "Missed call inquiry"}
-                      </p>
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-subtle font-display text-xs font-bold text-foreground/80 ring-1 ring-border/80">
+                        {getInitials(lead.contactName, lead.contactPhone)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/app/leads/${lead.id}`}
+                          className="block truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                        >
+                          {lead.contactName || formatPhoneDisplay(lead.contactPhone)}
+                        </Link>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {lead.summary || "Missed call inquiry"}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {lead.callOutcome && <CallOutcomeBadge outcome={lead.callOutcome} />}
@@ -267,6 +338,16 @@ export default async function OverviewDashboardPage({
           <CardHeader>
             <CardTitle>Call Outcomes by Day</CardTitle>
             <CardDescription>Answered vs. missed inbound calls</CardDescription>
+            <div className="flex items-center gap-4 pt-2 text-[11px] font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+                Answered
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-copper" />
+                Missed
+              </span>
+            </div>
           </CardHeader>
           <CardContent>
             {summary.dailyTrend.length === 0 ? (
@@ -274,21 +355,21 @@ export default async function OverviewDashboardPage({
                 No calls recorded in the selected date window.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 {summary.dailyTrend.map((point) => {
                   const total = point.answered + point.missed || 1;
                   const missedPct = Math.round((point.missed / total) * 100);
                   return (
-                    <div key={point.day} className="space-y-1 text-xs">
+                    <div key={point.day} className="space-y-1.5 text-xs">
                       <div className="flex justify-between font-medium">
-                        <span>{point.day}</span>
-                        <span className="text-muted-foreground">
+                        <span className="tabular-nums text-foreground">{point.day}</span>
+                        <span className="tabular-nums text-muted-foreground">
                           {point.answered} answered · {point.missed} missed
                         </span>
                       </div>
-                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-emerald-100">
+                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-primary/85">
                         <div
-                          className="bg-amber-500 transition-all"
+                          className="bg-copper transition-all"
                           style={{ width: `${missedPct}%` }}
                           title={`${point.missed} missed`}
                         />
@@ -310,11 +391,15 @@ export default async function OverviewDashboardPage({
             {summary.recentActivity.length === 0 ? (
               <p className="text-sm text-muted-foreground">No workspace events recorded yet.</p>
             ) : (
-              <ul className="space-y-3 text-xs">
+              <ul className="space-y-3.5 text-xs">
                 {summary.recentActivity.map((ev) => (
-                  <li key={ev.id} className="border-l-2 border-border pl-3">
-                    <p className="break-words text-foreground">{ev.summary}</p>
-                    <span className="text-[11px] text-muted-foreground">
+                  <li key={ev.id} className="relative border-l-2 border-border/90 pl-3.5">
+                    <span
+                      className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-primary/70"
+                      aria-hidden="true"
+                    />
+                    <p className="break-words leading-relaxed text-foreground">{ev.summary}</p>
+                    <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground">
                       {formatRelativeTime(ev.created_at)}
                     </span>
                   </li>
@@ -333,15 +418,18 @@ export default async function OverviewDashboardPage({
           </CardHeader>
           <CardContent className="space-y-3">
             {summary.setupChecklist.map((step) => (
-              <div key={step.id} className="flex items-start gap-2.5 text-xs">
+              <div
+                key={step.id}
+                className="flex items-start gap-2.5 rounded-xl bg-surface-subtle/50 p-2.5 text-xs"
+              >
                 {step.completed ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                 ) : (
-                  <Circle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <Circle className="mt-0.5 h-4 w-4 shrink-0 text-copper" />
                 )}
                 <div>
-                  <p className="font-medium text-foreground">{step.label}</p>
-                  <p className="text-muted-foreground">{step.detail}</p>
+                  <p className="font-semibold text-foreground">{step.label}</p>
+                  <p className="mt-0.5 text-muted-foreground">{step.detail}</p>
                 </div>
               </div>
             ))}

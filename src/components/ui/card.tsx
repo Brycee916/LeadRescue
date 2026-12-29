@@ -8,7 +8,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-lg border border-border/90 bg-card text-card-foreground shadow-[0_1px_2px_rgba(16,24,40,0.04)]",
+        "rounded-2xl border border-border/80 bg-card text-card-foreground surface-elevated transition-shadow",
         className
       )}
       {...props}
@@ -21,7 +21,7 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("flex flex-col space-y-1 p-5", className)} {...props} />
+    <div className={cn("flex flex-col space-y-1 p-5 sm:p-6", className)} {...props} />
   );
 }
 

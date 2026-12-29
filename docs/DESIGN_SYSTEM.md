@@ -97,13 +97,15 @@ LeadRescue uses two self-hosted variable typefaces bundled via `@fontsource-vari
 
 | Pattern | Standard in LeadRescue |
 | --- | --- |
-| **Cards** | `1px` border (`border-border/90`), `rounded-lg` (`8px`), white surface (`bg-card`), whisper shadow `shadow-[0_1px_2px_rgba(16,24,40,0.04)]`. Never nest 3+ cards inside one another. |
-| **KPI Metrics** | Unified single horizontal **Ledger Strip** separated by hairline `divide-x` / `divide-y` borders (`src/app/app/page.tsx`) — never 4–5 disconnected floating colorful icon boxes. |
-| **Status Badges** | Subtle tinted pill (`rounded-md`, `1px` border) with a `6px` semantic dot indicator (`src/components/domain/status-badges.tsx`) — never loud solid neon badges or decorative sparkle icons. |
-| **SMS Thread Bubbles** | Outbound shop texts: `bg-primary text-primary-foreground rounded-lg rounded-br-sm`. Inbound customer texts: `bg-card border border-border rounded-lg rounded-bl-sm`. Include 1-tap plumbing quick-reply chips and live SMS character/segment counter (`160 chars / 1 segment`). |
-| **Locked / No-Consent States** | Never leave the user guessing why a button is disabled. Display a clear amber/copper banner (`No Text Consent — Call Back Manually`) or crimson opt-out banner (`Recipient Opted Out — Outbound Messaging Disabled`) alongside a direct one-tap **Call Back (`tel:`)** button. |
-| **Forms & Passwords** | Clear visible `<Label>` above every input (never placeholder-only labels), `Show / Hide` password toggle on auth inputs, inline `role="alert"` error banners, and explicit `Loading...` button copy during async submissions. |
-| **Selected List Items** | Use a crisp `3px` left teal rail (`border-l-[3px] border-l-primary`) + gentle elevation instead of flat washed-out fills. Use an `8px` burnished copper dot (`bg-copper`) for items waiting on business action. |
+| **Cards & Surfaces** | Generous `rounded-2xl` (`16px`) cards with `border-border/80`, white `bg-card`, and layered ambient depth (`.surface-elevated` / `.surface-showcase`). Never nest 3+ cards inside one another. |
+| **Inputs & Buttons** | `rounded-xl` (`12px`) controls with `min-h-[42px]` (`h-11` for inputs, `min-h-[46px]` for primary CTAs), soft `ring-4 ring-primary/12` focus halos, subtle top specular highlight on primary buttons, and crisp `active:scale-[0.985]` press feedback. |
+| **KPI Metrics** | 5 elevated `rounded-2xl` metric tiles (`src/app/app/page.tsx`) with restrained semantic icon medallions (`PhoneCall`, `PhoneMissed`, `MessageSquare`, `MessagesSquare`) and a high-contrast dark Obsidian **Booked Jobs & Revenue** highlight card (`bg-sidebar dark-panel-sheen`). |
+| **Caller Monogram Avatars** | Circular initials avatars (`RS`, `DK`, `ER`, `MV`) color-coded cleanly by consent/attention state (`teal` = verified opt-in, `copper` = needs attention/callback, `rose` = opted out) across Overview, Leads, and Conversations so lists feel human and instantly scannable. |
+| **Status Badges** | Crisp `rounded-full` tinted pills (`1px` border) with a `6px` semantic dot indicator (`src/components/domain/status-badges.tsx`) — never loud neon badges or decorative sparkle icons. |
+| **Frosted Navigation Chrome** | Sticky desktop/mobile headers and the native-style mobile bottom dock use `backdrop-blur-xl` translucent glass (`bg-card/85` / `bg-card/90`), with a soft teal pill highlight (`bg-primary/10 text-primary`) on the active mobile tab. |
+| **Dark Contrast Bands** | High-contrast Obsidian (`bg-sidebar dark-panel-sheen`) sections anchor the desktop sidebar, split-panel `/login` + `/signup` columns, landing safeguards showcase, and the Booked Jobs KPI tile to create rhythmic depth without dark-mode neon gimmicks. |
+| **SMS Thread Bubbles** | Outbound shop texts: `bg-primary text-primary-foreground rounded-2xl rounded-br-sm`. Inbound customer texts: `bg-card border border-border rounded-2xl rounded-bl-sm`. Include 1-tap plumbing quick-reply chips and live SMS character/segment counter (`160 chars / 1 segment`). |
+| **Locked / No-Consent States** | Never leave the user guessing why a button is disabled. Display a clear copper banner (`No Text Consent — Call Back Manually`) or crimson opt-out banner (`Recipient Opted Out — Outbound Messaging Disabled`) alongside a direct one-tap **Call Back (`tel:`)** button. |
 | **Required UI States** | Every data view and mutation MUST handle all 5 states cleanly: **Loading**, **Empty** (with plain-English next step), **Error** (`role="alert"`), **Success** (visible confirmation), and **Disabled** (with explanation). |
 
 ---

@@ -4,47 +4,47 @@
 
 @layer base {
   :root {
-    /* Workshop Craft Palette: Warm paper-stone canvas, deep workshop teal, burnished copper & graphite ink */
-    --background: 40 18% 97%;
-    --foreground: 216 28% 12%;
+    /* Modern Workshop Craft Palette: Warm Alabaster canvas, Deep Teal, Burnished Copper & Obsidian Dispatch */
+    --background: 40 20% 96%;
+    --foreground: 220 26% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 216 28% 12%;
-    --surface-subtle: 38 18% 95%;
+    --card-foreground: 220 26% 11%;
+    --surface-subtle: 38 18% 93%;
 
-    --primary: 168 70% 21%;
+    --primary: 168 74% 22%;
     --primary-foreground: 0 0% 100%;
 
-    --copper: 28 84% 37%;
+    --copper: 27 86% 39%;
     --copper-foreground: 0 0% 100%;
-    --copper-soft: 38 78% 95%;
-    --copper-border: 35 58% 82%;
+    --copper-soft: 36 86% 95%;
+    --copper-border: 34 62% 82%;
 
-    --success: 148 64% 28%;
+    --success: 152 66% 29%;
     --success-foreground: 0 0% 100%;
 
-    --secondary: 38 14% 93%;
-    --secondary-foreground: 216 24% 16%;
+    --secondary: 38 16% 92%;
+    --secondary-foreground: 220 24% 15%;
 
-    --muted: 38 14% 94%;
-    --muted-foreground: 215 14% 38%;
+    --muted: 38 15% 93%;
+    --muted-foreground: 218 14% 40%;
 
-    --accent: 38 14% 91%;
-    --accent-foreground: 216 28% 12%;
+    --accent: 38 16% 90%;
+    --accent-foreground: 220 26% 11%;
 
-    --destructive: 0 68% 45%;
+    --destructive: 0 70% 46%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 36 12% 87%;
-    --input: 36 11% 80%;
-    --ring: 168 70% 24%;
+    --border: 36 14% 86%;
+    --input: 36 12% 80%;
+    --ring: 168 74% 26%;
 
-    --sidebar-bg: 215 24% 11%;
-    --sidebar-fg: 40 14% 96%;
-    --sidebar-muted: 215 13% 68%;
-    --sidebar-accent: 168 42% 22%;
+    --sidebar-bg: 220 26% 10%;
+    --sidebar-fg: 40 16% 96%;
+    --sidebar-muted: 218 14% 66%;
+    --sidebar-accent: 168 48% 24%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
   }
 
   * {
@@ -82,5 +82,31 @@
   select,
   textarea {
     font-size: inherit;
+  }
+}
+
+@layer utilities {
+  .surface-elevated {
+    box-shadow:
+      0 1px 2px rgba(17, 22, 29, 0.04),
+      0 6px 20px -8px rgba(17, 22, 29, 0.08);
+  }
+
+  .surface-showcase {
+    box-shadow:
+      0 1px 2px rgba(17, 22, 29, 0.06),
+      0 20px 50px -16px rgba(17, 22, 29, 0.16);
+  }
+
+  .hero-atmosphere {
+    background-image:
+      radial-gradient(60% 70% at 85% 15%, rgba(13, 110, 93, 0.08), transparent 65%),
+      radial-gradient(45% 55% at 10% 0%, rgba(194, 89, 10, 0.06), transparent 60%);
+  }
+
+  .dark-panel-sheen {
+    background-image:
+      radial-gradient(70% 80% at 100% 0%, rgba(16, 138, 115, 0.18), transparent 60%),
+      radial-gradient(50% 60% at 0% 100%, rgba(194, 89, 10, 0.12), transparent 60%);
   }
 }

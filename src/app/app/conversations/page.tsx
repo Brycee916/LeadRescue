@@ -59,37 +59,60 @@ export default async function ConversationsWorkspacePage({
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Thread List */}
-          <div className="min-w-0 space-y-2 lg:col-span-4">
+          <div className="min-w-0 space-y-2.5 lg:col-span-4">
             {conversations.map((conv) => {
               const selected = conv.id === activeId;
               const needsReply = conv.status === "waiting_on_business" && !conv.is_suppressed;
+              const initials = conv.contact_name
+                ? conv.contact_name
+                    .replace(/\(Demo\)/gi, "")
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((p) => p[0])
+                    .join("")
+                    .toUpperCase()
+                : conv.contact_phone.replace(/\D/g, "").slice(-2) || "##";
               return (
                 <Link
                   key={conv.id}
                   href={`/app/conversations?id=${conv.id}#active-thread`}
-                  className={`block rounded-lg border p-3.5 transition-all ${
+                  className={`block rounded-2xl border p-4 transition-all ${
                     selected
-                      ? "border-primary/60 border-l-[3px] border-l-primary bg-card shadow-[0_2px_8px_rgba(15,92,77,0.08)]"
-                      : "border-border bg-card hover:border-foreground/20 hover:bg-surface-subtle/60"
+                      ? "surface-elevated border-primary/60 border-l-[3px] border-l-primary bg-card"
+                      : "border-border/80 bg-card hover:border-foreground/20 hover:bg-surface-subtle/50"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
-                        {needsReply && (
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full bg-copper"
-                            title="Waiting for your reply"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="truncate">
-                          {conv.contact_name || formatPhoneDisplay(conv.contact_phone)}
-                        </span>
-                      </p>
-                      <p className="text-xs tabular-nums text-muted-foreground">
-                        {formatPhoneDisplay(conv.contact_phone)}
-                      </p>
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold ${
+                          conv.is_suppressed
+                            ? "bg-rose-50 text-destructive ring-1 ring-rose-200"
+                            : needsReply
+                              ? "bg-copper-soft text-copper ring-1 ring-copper-border"
+                              : "bg-teal-50 text-primary ring-1 ring-teal-200"
+                        }`}
+                      >
+                        {initials}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
+                          {needsReply && (
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full bg-copper"
+                              title="Waiting for your reply"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="truncate">
+                            {conv.contact_name || formatPhoneDisplay(conv.contact_phone)}
+                          </span>
+                        </p>
+                        <p className="text-xs tabular-nums text-muted-foreground">
+                          {formatPhoneDisplay(conv.contact_phone)}
+                        </p>
+                      </div>
                     </div>
                     <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                       {formatRelativeTime(conv.last_message_at || conv.created_at)}
@@ -97,13 +120,13 @@ export default async function ConversationsWorkspacePage({
                   </div>
 
                   {conv.last_message_body && (
-                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {conv.last_message_direction === "outbound" ? "You: " : ""}
                       {conv.last_message_body}
                     </p>
                   )}
 
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <div className="mt-3 flex flex-wrap gap-1.5">
                     <ConversationStatusBadge status={conv.status} />
                     <ConsentStateBadge
                       state={conv.consent_state}

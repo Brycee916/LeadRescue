@@ -108,7 +108,7 @@ export function ConversationThreadPanel({
   }
 
   return (
-    <div className="flex flex-col rounded-lg border border-border bg-card">
+    <div className="surface-elevated flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div>

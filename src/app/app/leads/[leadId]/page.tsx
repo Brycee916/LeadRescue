@@ -56,7 +56,7 @@ export default async function LeadDetailPage({
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Leads Inbox
         </Link>
 
-        <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:flex-row sm:items-center sm:justify-between">
+        <div className="surface-elevated flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
