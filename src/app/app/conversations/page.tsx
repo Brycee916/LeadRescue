@@ -40,8 +40,8 @@ export default async function ConversationsWorkspacePage({
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Conversations</h1>
         <p className="text-sm text-muted-foreground">
-          Two-way service follow-up SMS threads. Outbound replies are server-gated by
-          affirmative consent and STOP opt-out suppression.
+          Two-way customer text threads. Only callers who opted in can be texted, and STOP
+          opt-outs are blocked automatically.
         </p>
       </div>
 
@@ -49,11 +49,10 @@ export default async function ConversationsWorkspacePage({
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-14 text-center">
             <MessageSquare className="h-10 w-10 text-muted-foreground/60" />
-            <h2 className="mt-3 text-base font-semibold">No SMS threads yet</h2>
+            <h2 className="mt-3 text-base font-semibold">No text threads yet</h2>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Threads are created automatically when a missed call has affirmative{" "}
-              <code className="rounded bg-muted px-1">granted_service_followup</code> consent.
-              Use the Call Simulator above to test one!
+              Threads start automatically when a missed caller opts in to receive service texts
+              (for example, by pressing 1). Use the Call Simulator above to try one.
             </p>
           </CardContent>
         </Card>
@@ -63,32 +62,42 @@ export default async function ConversationsWorkspacePage({
           <div className="min-w-0 space-y-2 lg:col-span-4">
             {conversations.map((conv) => {
               const selected = conv.id === activeId;
+              const needsReply = conv.status === "waiting_on_business" && !conv.is_suppressed;
               return (
                 <Link
                   key={conv.id}
                   href={`/app/conversations?id=${conv.id}#active-thread`}
-                  className={`block rounded-lg border p-3.5 transition-colors ${
+                  className={`block rounded-lg border p-3.5 transition-all ${
                     selected
-                      ? "border-primary bg-primary/5"
-                      : "border-border bg-card hover:bg-muted/40"
+                      ? "border-primary/60 border-l-[3px] border-l-primary bg-card shadow-[0_2px_8px_rgba(15,92,77,0.08)]"
+                      : "border-border bg-card hover:border-foreground/20 hover:bg-surface-subtle/60"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">
-                        {conv.contact_name || formatPhoneDisplay(conv.contact_phone)}
+                      <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
+                        {needsReply && (
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full bg-copper"
+                            title="Waiting for your reply"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="truncate">
+                          {conv.contact_name || formatPhoneDisplay(conv.contact_phone)}
+                        </span>
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs tabular-nums text-muted-foreground">
                         {formatPhoneDisplay(conv.contact_phone)}
                       </p>
                     </div>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                    <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                       {formatRelativeTime(conv.last_message_at || conv.created_at)}
                     </span>
                   </div>
 
                   {conv.last_message_body && (
-                    <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {conv.last_message_direction === "outbound" ? "You: " : ""}
                       {conv.last_message_body}
                     </p>

@@ -47,40 +47,46 @@ export default async function LeadDetailPage({
 
   return (
     <div className="space-y-6">
-      {/* Top Breadcrumb & Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link
-            href="/app/leads"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Leads Inbox
-          </Link>
-          <div className="mt-2 flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight">
-              {lead.contact_name || formatPhoneDisplay(lead.contact_phone)}
-            </h1>
-            <LeadStatusBadge status={lead.status} />
-            <ConsentStateBadge
-              state={effectiveConsentState}
-              isSuppressed={lead.is_suppressed}
-            />
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {formatPhoneDisplay(lead.contact_phone)} · Created{" "}
-            {formatDateTime(lead.created_at)}
-            {lead.booked_value_cents
-              ? ` · Confirmed Job Value: ${formatCurrencyCents(lead.booked_value_cents)}`
-              : ""}
-          </p>
-        </div>
+      {/* Top Breadcrumb & Job-Ticket Header */}
+      <div className="space-y-3">
+        <Link
+          href="/app/leads"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Leads Inbox
+        </Link>
 
-        <Button asChild size="default">
-          <a href={`tel:${lead.contact_phone}`}>
-            <PhoneCall className="h-4 w-4" />
-            Call {formatPhoneDisplay(lead.contact_phone)}
-          </a>
-        </Button>
+        <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+                {lead.contact_name || formatPhoneDisplay(lead.contact_phone)}
+              </h1>
+              <LeadStatusBadge status={lead.status} />
+              <ConsentStateBadge
+                state={effectiveConsentState}
+                isSuppressed={lead.is_suppressed}
+              />
+            </div>
+            <p className="mt-1.5 text-sm tabular-nums text-muted-foreground">
+              {formatPhoneDisplay(lead.contact_phone)} · Created{" "}
+              {formatDateTime(lead.created_at)}
+              {lead.booked_value_cents ? (
+                <span className="font-semibold text-success">
+                  {" "}
+                  · Confirmed Job: {formatCurrencyCents(lead.booked_value_cents)}
+                </span>
+              ) : null}
+            </p>
+          </div>
+
+          <Button asChild size="lg" className="w-full shrink-0 sm:w-auto">
+            <a href={`tel:${lead.contact_phone}`}>
+              <PhoneCall className="h-4 w-4" />
+              Call {formatPhoneDisplay(lead.contact_phone)}
+            </a>
+          </Button>
+        </div>
       </div>
 
       {/* Main Two-Column Layout */}

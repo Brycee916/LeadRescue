@@ -9,11 +9,13 @@ export function LaunchDemoButton({
   label = "Try the live demo",
   variant = "default",
   size = "lg",
+  className,
 }: {
   persona?: "owner" | "member";
   label?: string;
   variant?: "default" | "outline" | "secondary";
   size?: "default" | "sm" | "lg";
+  className?: string;
 }) {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -53,13 +55,14 @@ export function LaunchDemoButton({
   }
 
   return (
-    <div className="space-y-2">
+    <div className={className ? "w-full space-y-2" : "space-y-2"}>
       <Button
         type="button"
         variant={variant}
         size={size}
         disabled={loading}
         onClick={handleClick}
+        className={className}
       >
         <FlaskConical className="h-4 w-4" />
         {loading ? "Loading demo workspace..." : label}

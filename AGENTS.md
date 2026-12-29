@@ -2,6 +2,8 @@
 
 ## Product source of truth
 - Read `LeadRescue_Product_and_Technical_Spec.md` before making product or architecture decisions.
+- Follow `docs/DESIGN_SYSTEM.md` ("Workshop Craft") for all UI, color, typography, layout, copy, and accessibility decisions.
+- Verify telephony and fail-safe changes against `docs/PRODUCTION_TELEPHONY_CHECKLIST.md` (`npm run check:prod-readiness`).
 - Keep the first release focused on missed-call lead capture, consent-aware service follow-up, and a simple lead inbox for independent plumbing businesses.
 - Do not expand into a full CRM, voice AI, dispatch, invoicing, marketing automation, or unrelated features without an explicit request.
 
