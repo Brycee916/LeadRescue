@@ -1,5 +1,5 @@
 import { getRuntimeSafetyConfig } from "@/lib/env";
-import { createRequestId, handleApiError } from "@/lib/errors";
+import { AppError, createRequestId, handleApiError } from "@/lib/errors";
 import { normalizePhoneNumber } from "@/lib/phone";
 import { renderServiceFollowupTemplate } from "@/modules/consent/rules";
 import { withServiceRole } from "@/modules/db/pglite";
@@ -68,6 +68,11 @@ export async function POST(request: Request) {
 
     return twimlXmlResponse(xml);
   } catch (error) {
-    return handleApiError(error, requestId);
+    if (error instanceof AppError) {
+      return handleApiError(error, requestId);
+    }
+    return twimlXmlResponse(
+      buildEmptyTwiml("We are experiencing a temporary phone issue. Please call back shortly.")
+    );
   }
 }

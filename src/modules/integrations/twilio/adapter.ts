@@ -218,7 +218,11 @@ export class TwilioCommunicationsProvider implements CommunicationsProvider {
 
 export async function parseAndVerifyTwilioWebhookRequest(
   request: Request,
-  options: { requireVoiceEnabled?: boolean; requireSmsEnabled?: boolean }
+  options: {
+    requireVoiceEnabled?: boolean;
+    requireSmsEnabled?: boolean;
+    allowDuringKillSwitch?: boolean;
+  }
 ): Promise<Record<string, string>> {
   const runtime = getRuntimeSafetyConfig();
 
@@ -232,7 +236,7 @@ export async function parseAndVerifyTwilioWebhookRequest(
 
   if (
     options.requireSmsEnabled &&
-    (!runtime.liveSmsEnabled || runtime.globalSmsKillSwitch)
+    (!runtime.liveSmsEnabled || (!options.allowDuringKillSwitch && runtime.globalSmsKillSwitch))
   ) {
     throw new AppError(
       "Dormant Twilio SMS webhook rejected because LIVE_SMS_ENABLED=false or GLOBAL_SMS_KILL_SWITCH=true.",

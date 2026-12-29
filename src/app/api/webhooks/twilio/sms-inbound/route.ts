@@ -1,3 +1,4 @@
+import { getRuntimeSafetyConfig } from "@/lib/env";
 import { createRequestId, handleApiError } from "@/lib/errors";
 import { processInboundSmsMessage } from "@/modules/conversations/service";
 import {
@@ -11,16 +12,24 @@ import {
 export async function POST(request: Request) {
   const requestId = createRequestId();
   try {
+    // Allow signed inbound SMS (especially STOP opt-outs) even when GLOBAL_SMS_KILL_SWITCH halts outbound texts
     const form = await parseAndVerifyTwilioWebhookRequest(request, {
       requireSmsEnabled: true,
+      allowDuringKillSwitch: true,
     });
 
     const messageSid = form.MessageSid?.trim() || form.SmsSid?.trim();
     const fromRaw = form.From?.trim();
     const toRaw = form.To?.trim();
-    const body = (form.Body ?? "").slice(0, 1600);
+    const rawBody = (form.Body ?? "").slice(0, 1600).trim();
+    const numMedia = Number.parseInt(form.NumMedia ?? "0", 10);
+    const body =
+      rawBody ||
+      (Number.isFinite(numMedia) && numMedia > 0
+        ? `[Customer sent ${numMedia} photo/media attachment${numMedia === 1 ? "" : "s"}]`
+        : "");
 
-    if (!messageSid || !fromRaw || !toRaw) {
+    if (!messageSid || !fromRaw || !toRaw || !body) {
       return twimlXmlResponse(buildEmptyTwiml(), 400);
     }
 
@@ -35,7 +44,8 @@ export async function POST(request: Request) {
       body,
     });
 
-    if (result.autoReplyTwimlBody) {
+    const runtime = getRuntimeSafetyConfig();
+    if (result.autoReplyTwimlBody && !runtime.globalSmsKillSwitch) {
       return twimlXmlResponse(buildMessageTwiml(result.autoReplyTwimlBody));
     }
 

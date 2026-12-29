@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { encryptSensitiveValue } from "@/lib/crypto";
+import { decryptSensitiveValue, encryptSensitiveValue } from "@/lib/crypto";
 import { getRuntimeSafetyConfig } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { normalizePhoneNumber } from "@/lib/phone";
@@ -325,6 +325,7 @@ export async function updateBusinessPhoneSettings(
         throw new AppError("Phone settings record not found.", 404, "NOT_FOUND");
       }
 
+      let destE164Plain: string | null = null;
       let encryptedDest = existing.destination_phone_encrypted;
       let destLast4 = existing.destination_phone_last4;
       if (params.destinationPhone !== undefined && params.destinationPhone.trim() !== "") {
@@ -332,6 +333,7 @@ export async function updateBusinessPhoneSettings(
         if (!norm.valid || !norm.e164) {
           throw new AppError(norm.error ?? "Invalid destination phone number.", 400, "INVALID_PHONE");
         }
+        destE164Plain = norm.e164;
         encryptedDest = encryptSensitiveValue(norm.e164);
         destLast4 = norm.last4;
       }
@@ -347,6 +349,17 @@ export async function updateBusinessPhoneSettings(
           );
         }
         trackingE164 = normTrack.e164;
+      }
+
+      // Guard against infinite call-forwarding loops (tracking number dialing itself)
+      const effectiveDestE164 =
+        destE164Plain ?? decryptSensitiveValue(existing.destination_phone_encrypted);
+      if (effectiveDestE164 && trackingE164 && effectiveDestE164 === trackingE164) {
+        throw new AppError(
+          "Forwarding destination number cannot be the same as your LeadRescue tracking number (this would create a call loop).",
+          400,
+          "FORWARDING_LOOP_DETECTED"
+        );
       }
 
       const nowIso = new Date().toISOString();

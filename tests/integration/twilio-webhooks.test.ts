@@ -305,4 +305,155 @@ describe("Dormant Twilio webhooks, signature verification & idempotency fixtures
     expect(helpXml).toContain("<Message>");
     expect(helpXml).toContain("Reply STOP to opt out");
   });
+
+  it("still records inbound STOP during GLOBAL_SMS_KILL_SWITCH, suppresses HELP auto-reply, handles media-only MMS, enforces monotonic status, auto-suppresses 21610, and blocks forwarding loops", async () => {
+    await getPg();
+    process.env.LIVE_CALLS_ENABLED = "true";
+    process.env.LIVE_SMS_ENABLED = "true";
+    process.env.GLOBAL_SMS_KILL_SWITCH = "true";
+
+    const tracking = "+15035550199";
+    const callerKillSwitch = "+15035550171";
+    const smsInboundUrl = "http://localhost:3000/api/webhooks/twilio/sms-inbound";
+    const smsStatusUrl = "http://localhost:3000/api/webhooks/twilio/sms-status";
+
+    // 1. Even with GLOBAL_SMS_KILL_SWITCH=true, inbound HELP must NOT emit outbound TwiML <Message>
+    const helpDuringKillRes = await smsInboundWebhook(
+      buildSignedFormRequest(smsInboundUrl, {
+        MessageSid: "SM_kill_help_01",
+        From: callerKillSwitch,
+        To: tracking,
+        Body: "HELP",
+      })
+    );
+    expect(helpDuringKillRes.status).toBe(200);
+    const helpKillXml = await helpDuringKillRes.text();
+    expect(helpKillXml).not.toContain("<Message>");
+
+    // 2. Even with GLOBAL_SMS_KILL_SWITCH=true, inbound STOP MUST succeed and suppress the contact
+    const stopDuringKillRes = await smsInboundWebhook(
+      buildSignedFormRequest(smsInboundUrl, {
+        MessageSid: "SM_kill_stop_01",
+        From: callerKillSwitch,
+        To: tracking,
+        Body: "STOP",
+      })
+    );
+    expect(stopDuringKillRes.status).toBe(200);
+
+    const suppressedUnderKill = await withServiceRole(async (tx) => {
+      const r = await tx.query<{ is_suppressed: boolean }>(
+        `SELECT is_suppressed FROM public.contacts WHERE business_id = $1 AND phone_number = $2;`,
+        [DEMO_IDS.businessId, callerKillSwitch]
+      );
+      return r.rows[0]?.is_suppressed;
+    });
+    expect(suppressedUnderKill).toBe(true);
+
+    // 3. Media-only MMS (photo with empty Body) is stored cleanly instead of rejected with 400
+    const mmsCaller = "+15035550172";
+    const mmsRes = await smsInboundWebhook(
+      buildSignedFormRequest(smsInboundUrl, {
+        MessageSid: "SM_mms_photo_01",
+        From: mmsCaller,
+        To: tracking,
+        Body: "",
+        NumMedia: "2",
+      })
+    );
+    expect(mmsRes.status).toBe(200);
+
+    const savedMms = await withServiceRole(async (tx) => {
+      const r = await tx.query<{ body: string }>(
+        `SELECT body FROM public.messages WHERE provider_message_sid = 'SM_mms_photo_01' LIMIT 1;`
+      );
+      return r.rows[0]?.body;
+    });
+    expect(savedMms).toContain("2 photo/media attachments");
+
+    // 4. Out-of-order sms-status must NOT downgrade delivered -> sent, and ErrorCode=21610 auto-suppresses contact
+    const statusCaller = "+15035550173";
+    const seededMsgSid = "SM_monotonic_21610_01";
+    await withServiceRole(async (tx) => {
+      const ct = await tx.query<{ id: string }>(
+        `INSERT INTO public.contacts (business_id, phone_number)
+         VALUES ($1, $2)
+         ON CONFLICT (business_id, phone_number) DO UPDATE SET is_suppressed = false
+         RETURNING id;`,
+        [DEMO_IDS.businessId, statusCaller]
+      );
+      const contactId = ct.rows[0]!.id;
+      const cv = await tx.query<{ id: string }>(
+        `INSERT INTO public.conversations (business_id, contact_id, status)
+         VALUES ($1, $2, 'waiting_on_customer')
+         RETURNING id;`,
+        [DEMO_IDS.businessId, contactId]
+      );
+      await tx.query(
+        `INSERT INTO public.messages (
+           business_id, conversation_id, provider_message_sid, direction, body, delivery_status, segment_count
+         ) VALUES ($1, $2, $3, 'outbound', 'Status test', 'queued', 1);`,
+        [DEMO_IDS.businessId, cv.rows[0]!.id, seededMsgSid]
+      );
+    });
+
+    // Delivered arrives first
+    const delivRes = await smsStatusWebhook(
+      buildSignedFormRequest(smsStatusUrl, {
+        MessageSid: seededMsgSid,
+        MessageStatus: "delivered",
+      })
+    );
+    expect(delivRes.status).toBe(200);
+
+    // Late out-of-order 'sent' must NOT downgrade 'delivered'
+    const staleSentRes = await smsStatusWebhook(
+      buildSignedFormRequest(smsStatusUrl, {
+        MessageSid: seededMsgSid,
+        MessageStatus: "sent",
+      })
+    );
+    expect(staleSentRes.status).toBe(200);
+
+    const statusAfterStale = await withServiceRole(async (tx) => {
+      const r = await tx.query<{ delivery_status: string }>(
+        `SELECT delivery_status FROM public.messages WHERE provider_message_sid = $1;`,
+        [seededMsgSid]
+      );
+      return r.rows[0]?.delivery_status;
+    });
+    expect(statusAfterStale).toBe("delivered");
+
+    // Carrier 21610 opt-out failure auto-suppresses the contact
+    const carrierOptOutRes = await smsStatusWebhook(
+      buildSignedFormRequest(smsStatusUrl, {
+        MessageSid: seededMsgSid,
+        MessageStatus: "undelivered",
+        ErrorCode: "21610",
+      })
+    );
+    expect(carrierOptOutRes.status).toBe(200);
+    const carrierOptOutJson = await carrierOptOutRes.json();
+    expect(carrierOptOutJson.data.carrierAutoSuppressed).toBe(true);
+
+    const carrierSuppressed = await withServiceRole(async (tx) => {
+      const r = await tx.query<{ is_suppressed: boolean; suppression_reason: string | null }>(
+        `SELECT is_suppressed, suppression_reason FROM public.contacts WHERE business_id = $1 AND phone_number = $2;`,
+        [DEMO_IDS.businessId, statusCaller]
+      );
+      return r.rows[0];
+    });
+    expect(carrierSuppressed?.is_suppressed).toBe(true);
+    expect(carrierSuppressed?.suppression_reason).toContain("21610");
+
+    // 5. Call-forwarding loop protection rejects destinationPhone === trackingPhoneNumber
+    const { updateBusinessPhoneSettings } = await import("@/modules/businesses/service");
+    await expect(
+      updateBusinessPhoneSettings({
+        userId: DEMO_IDS.ownerUserId,
+        businessId: DEMO_IDS.businessId,
+        destinationPhone: tracking,
+      })
+    ).rejects.toMatchObject({ code: "FORWARDING_LOOP_DETECTED", statusCode: 400 });
+  });
 });

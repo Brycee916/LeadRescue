@@ -1,6 +1,6 @@
 import { decryptSensitiveValue } from "@/lib/crypto";
 import { getRuntimeSafetyConfig } from "@/lib/env";
-import { createRequestId, handleApiError } from "@/lib/errors";
+import { AppError, createRequestId, handleApiError } from "@/lib/errors";
 import { normalizePhoneNumber } from "@/lib/phone";
 import { renderServiceFollowupTemplate } from "@/modules/consent/rules";
 import { withServiceRole } from "@/modules/db/pglite";
@@ -97,7 +97,8 @@ export async function POST(request: Request) {
     const destinationE164 = decryptSensitiveValue(
       phoneSettings.destination_phone_encrypted
     );
-    if (!destinationE164) {
+    const trackingNumber = phoneSettings.tracking_phone_number || toRaw;
+    if (!destinationE164 || destinationE164 === trackingNumber) {
       return twimlXmlResponse(
         buildEmptyTwiml("We are unable to connect your call right now. Please try again later.")
       );
@@ -106,13 +107,18 @@ export async function POST(request: Request) {
     const appUrl = getRuntimeSafetyConfig().appUrl.replace(/\/$/, "");
     const xml = buildDialDestinationTwiml({
       destinationE164,
-      callerIdE164: phoneSettings.tracking_phone_number || toRaw,
+      callerIdE164: trackingNumber,
       ringTimeoutSeconds: phoneSettings.ring_timeout_seconds,
       dialStatusCallbackUrl: `${appUrl}/api/webhooks/twilio/dial-status`,
     });
 
     return twimlXmlResponse(xml);
   } catch (error) {
-    return handleApiError(error, requestId);
+    if (error instanceof AppError) {
+      return handleApiError(error, requestId);
+    }
+    return twimlXmlResponse(
+      buildEmptyTwiml("We are experiencing a temporary phone issue. Please call back shortly.")
+    );
   }
 }
